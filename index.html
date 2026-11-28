@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Puentes de Vida | Red de Apoyo Comunitario y Digital</title>
+  <title>Puentes de Vida | Plataforma Comunitaria de Apoyo Digital y Compañía</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -14,46 +14,69 @@
         <span class="brand-icon" aria-hidden="true">🤝</span>
         <div>
           <h1>Puentes de Vida</h1>
-          <p class="subtitle">Apoyo digital, trámites y compañía para adultos mayores</p>
+          <p class="subtitle">Red verificada de apoyo digital, trámites y compañía para adultos mayores</p>
         </div>
       </div>
 
-      <div class="user-controls">
-        <label for="roleSelector" class="sr-only">Cambiar perfil activo</label>
-        <select id="roleSelector" class="role-select" title="Cambiar perfil de demostración">
-          <option value="VOLUNTARIO">Modo: Voluntario (Mateo G. — 14 hrs)</option>
-          <option value="ADULTO_MAYOR">Modo: Adulto Mayor / Familiar (Doña Martha)</option>
-        </select>
-        <button id="btnAbrirPublicar" class="btn btn-primary">+ Pedir Apoyo</button>
+      <!-- Controles cuando NO hay sesión activa -->
+      <div id="guestControls" class="user-controls">
+        <button id="btnAbrirLogin" class="btn btn-secondary">Iniciar Sesión</button>
+        <button id="btnAbrirRegistro" class="btn btn-primary">Crear Cuenta</button>
+      </div>
+
+      <!-- Controles cuando SÍ hay sesión activa -->
+      <div id="authControls" class="user-controls hidden">
+        <div class="user-pill">
+          <strong id="navUserName">Usuario</strong>
+          <span id="navUserRole" class="role-badge">Rol</span>
+        </div>
+        <button id="btnNuevaSolicitud" class="btn btn-primary hidden">+ Pedir Apoyo</button>
+        <button id="btnVerCertificado" class="btn btn-success hidden">🏅 Certificado de Horas</button>
+        <button id="btnCerrarSesion" class="btn btn-ghost-light">Salir</button>
       </div>
     </div>
   </header>
 
   <main class="container main-layout">
-    <!-- Panel de resumen e impacto -->
-    <section class="stats-grid" aria-label="Indicadores de la comunidad">
+    <!-- Banner de bienvenida / instrucción si no ha iniciado sesión -->
+    <section id="welcomeBanner" class="welcome-card">
+      <div>
+        <h2>Bienvenido a Puentes de Vida</h2>
+        <p>
+          Regístrate o inicia sesión para publicar solicitudes de apoyo (trámites digitales, citas médicas, compañía o soporte celular)
+          o postularte como voluntario verificado en tu barrio. Cada acompañamiento se certifica con un <strong>PIN de seguridad de 4 dígitos</strong>.
+        </p>
+      </div>
+      <div class="welcome-actions">
+        <button id="btnBannerRegistro" class="btn btn-primary">Registrarme ahora</button>
+        <button id="btnBannerLogin" class="btn btn-secondary">Ya tengo cuenta</button>
+      </div>
+    </section>
+
+    <!-- Panel de resumen e impacto en tiempo real -->
+    <section class="stats-grid" aria-label="Indicadores reales de la plataforma">
       <article class="stat-card">
         <span class="stat-label">Solicitudes Abiertas</span>
         <strong id="statAbiertas" class="stat-value">0</strong>
-        <span class="stat-hint">Esperando un voluntario cercano</span>
+        <span class="stat-hint">Disponibles para voluntarios</span>
       </article>
       <article class="stat-card">
-        <span class="stat-label">En Curso (Con PIN)</span>
+        <span class="stat-label">Acompañamientos en Curso</span>
         <strong id="statAsignadas" class="stat-value">0</strong>
-        <span class="stat-hint">Acompañamientos activos hoy</span>
+        <span class="stat-hint">Asignados y pendientes de PIN</span>
       </article>
       <article class="stat-card highlight-card">
-        <span class="stat-label">Horas Comunitarias Certificadas</span>
-        <strong id="statHoras" class="stat-value">14 hrs</strong>
-        <span class="stat-hint">Acumuladas en bitácoras verificadas</span>
+        <span id="statTerceroLabel" class="stat-label">Horas Comunitarias Totales</span>
+        <strong id="statHoras" class="stat-value">0 hrs</strong>
+        <span id="statTerceroHint" class="stat-hint">Certificadas con bitácora y PIN</span>
       </article>
     </section>
 
     <!-- Barra de filtros dinámicos (RF-05) -->
-    <section class="filters-bar" aria-label="Filtros de búsqueda">
+    <section class="filters-bar" aria-label="Filtros de solicitudes">
       <div class="filter-group">
-        <label for="filtroBusqueda">Buscar ayuda</label>
-        <input type="search" id="filtroBusqueda" placeholder="Ej. cita EPS, celular, lectura..." />
+        <label for="filtroBusqueda">Buscar solicitud</label>
+        <input type="search" id="filtroBusqueda" placeholder="Buscar por palabra clave o barrio..." />
       </div>
 
       <div class="filter-group">
@@ -64,6 +87,8 @@
           <option value="Cuba">Cuba</option>
           <option value="Centro">Centro</option>
           <option value="Dosquebradas">Dosquebradas</option>
+          <option value="Belmonte">Belmonte</option>
+          <option value="Villa Olímpica">Villa Olímpica</option>
         </select>
       </div>
 
@@ -83,7 +108,7 @@
         <select id="filtroEstado">
           <option value="TODOS">Todos los estados</option>
           <option value="ABIERTA">Abiertas</option>
-          <option value="ASIGNADA">Asignadas (En curso)</option>
+          <option value="ASIGNADA">En curso (Asignadas)</option>
           <option value="COMPLETADA">Completadas</option>
         </select>
       </div>
@@ -92,51 +117,144 @@
     <!-- Tablero principal de solicitudes -->
     <section aria-live="polite">
       <div class="section-header">
-        <h2>Solicitudes de la Comunidad</h2>
-        <button id="btnResetDemo" class="btn btn-ghost" title="Restaurar datos de ejemplo">
-          Restaurar datos demo
-        </button>
+        <h2>Tablero de Solicitudes</h2>
+        <div class="toolbar-actions">
+          <label class="checkbox-inline" id="wrapMisSolicitudes" style="display:none;">
+            <input type="checkbox" id="filtroSoloMias" />
+            <span>Ver solo mis solicitudes / misiones</span>
+          </label>
+          <button id="btnExportarDB" class="btn btn-ghost" title="Descargar respaldo JSON">Exportar datos</button>
+          <label for="inputImportarDB" class="btn btn-ghost" style="cursor:pointer;">
+            Importar datos
+            <input type="file" id="inputImportarDB" accept=".json" class="hidden" />
+          </label>
+        </div>
       </div>
+
       <div id="listaSolicitudes" class="cards-grid"></div>
     </section>
 
-    <!-- Historial de bitácoras verificadas (RF-04) -->
+    <!-- Bitácoras verificadas reales -->
     <section class="bitacoras-section">
-      <h2>Bitácoras Recientes de Apoyo Completado</h2>
+      <h2>Bitácoras Verificadas de Apoyo</h2>
       <div id="listaBitacoras" class="bitacoras-list"></div>
     </section>
   </main>
 
-  <!-- Modal 1: Crear nueva solicitud (RF-02) -->
-  <div id="modalPublicar" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalPublicar">
+  <!-- MODAL 1: REGISTRO DE USUARIO (POST /api/auth/registro) -->
+  <div id="modalRegistro" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloRegistro">
     <div class="modal-box">
       <div class="modal-header">
-        <h3 id="tituloModalPublicar">Publicar Solicitud de Apoyo</h3>
-        <button class="btn-close" data-close="modalPublicar" aria-label="Cerrar ventana">&times;</button>
+        <h3 id="tituloRegistro">Crear Cuenta en Puentes de Vida</h3>
+        <button class="btn-close" data-close="modalRegistro" aria-label="Cerrar">&times;</button>
       </div>
 
-      <form id="formPublicar" novalidate>
+      <form id="formRegistro" novalidate>
         <div class="form-group">
-          <label for="solicitanteNombre">Nombre del Adulto Mayor o Familiar *</label>
-          <input type="text" id="solicitanteNombre" required maxlength="60" placeholder="Ej. Sra. Martha Lucía Gómez" />
+          <label for="regRol">¿Cómo vas a participar? *</label>
+          <select id="regRol" required>
+            <option value="ADULTO_MAYOR">Adulto Mayor o Familiar (Necesito apoyo)</option>
+            <option value="VOLUNTARIO">Voluntario (Quiero ayudar y sumar horas)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="regNombre">Nombre Completo *</label>
+          <input type="text" id="regNombre" required minlength="3" maxlength="60" placeholder="Ej. Martha Lucía Gómez" />
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="solicitudBarrio">Barrio *</label>
-            <select id="solicitudBarrio" required>
-              <option value="">Selecciona barrio...</option>
+            <label for="regCorreo">Correo Electrónico *</label>
+            <input type="email" id="regCorreo" required placeholder="correo@ejemplo.com" />
+          </div>
+          <div class="form-group">
+            <label for="regTelefono">Teléfono / WhatsApp *</label>
+            <input type="tel" id="regTelefono" required minlength="7" maxlength="15" placeholder="Ej. 3104567890" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regBarrio">Barrio / Sector *</label>
+            <select id="regBarrio" required>
               <option value="Álamos">Álamos</option>
               <option value="Cuba">Cuba</option>
               <option value="Centro">Centro</option>
               <option value="Dosquebradas">Dosquebradas</option>
+              <option value="Belmonte">Belmonte</option>
+              <option value="Villa Olímpica">Villa Olímpica</option>
             </select>
           </div>
-
           <div class="form-group">
-            <label for="solicitudCategoria">Tipo de Ayuda *</label>
-            <select id="solicitudCategoria" required>
-              <option value="">Selecciona categoría...</option>
+            <label for="regPassword">Contraseña (mín. 6 caracteres) *</label>
+            <input type="password" id="regPassword" required minlength="6" placeholder="••••••" />
+          </div>
+        </div>
+
+        <p id="errorRegistro" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="modalRegistro">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Registrarme</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: INICIO DE SESIÓN (POST /api/auth/login) -->
+  <div id="modalLogin" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloLogin">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="tituloLogin">Iniciar Sesión</h3>
+        <button class="btn-close" data-close="modalLogin" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <form id="formLogin" novalidate>
+        <div class="form-group">
+          <label for="loginCorreo">Correo Electrónico *</label>
+          <input type="email" id="loginCorreo" required placeholder="tu@correo.com" />
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Contraseña *</label>
+          <input type="password" id="loginPassword" required placeholder="••••••" />
+        </div>
+
+        <p id="errorLogin" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="modalLogin">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PUBLICAR SOLICITUD (POST /api/solicitudes) -->
+  <div id="modalPublicar" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloPublicar">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="tituloPublicar">Publicar Solicitud de Apoyo</h3>
+        <button class="btn-close" data-close="modalPublicar" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <form id="formPublicar" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="solBarrio">Barrio del apoyo *</label>
+            <select id="solBarrio" required>
+              <option value="Álamos">Álamos</option>
+              <option value="Cuba">Cuba</option>
+              <option value="Centro">Centro</option>
+              <option value="Dosquebradas">Dosquebradas</option>
+              <option value="Belmonte">Belmonte</option>
+              <option value="Villa Olímpica">Villa Olímpica</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="solCategoria">Categoría *</label>
+            <select id="solCategoria" required>
               <option value="Trámites Digitales">Trámites Digitales</option>
               <option value="Compañía y Lectura">Compañía y Lectura</option>
               <option value="Soporte Celular / PC">Soporte Celular / PC</option>
@@ -146,18 +264,18 @@
         </div>
 
         <div class="form-group">
-          <label for="solicitudTitulo">¿Qué necesitas exactamente? *</label>
-          <input type="text" id="solicitudTitulo" required minlength="8" maxlength="90" placeholder="Ej. Ayuda para descargar resultados de laboratorio en PDF" />
+          <label for="solTitulo">¿Qué apoyo necesitas? *</label>
+          <input type="text" id="solTitulo" required minlength="8" maxlength="90" placeholder="Ej. Ayuda para pedir cita médica en línea" />
         </div>
 
         <div class="form-group">
-          <label for="solicitudDescripcion">Detalles y horario sugerido *</label>
-          <textarea id="solicitudDescripcion" rows="3" required minlength="10" maxlength="250" placeholder="Indica día, hora aproximada y si requiere acompañamiento presencial o videollamada."></textarea>
+          <label for="solDescripcion">Detalles, modalidad y horario *</label>
+          <textarea id="solDescripcion" rows="3" required minlength="10" maxlength="250" placeholder="Ej. Hoy a las 4:00 p. m., presencial o por llamada, necesito descargar una fórmula médica."></textarea>
         </div>
 
         <div class="form-group">
-          <label for="solicitudHoras">Duración estimada (en horas) *</label>
-          <input type="number" id="solicitudHoras" min="1" max="5" value="1" required />
+          <label for="solHoras">Duración estimada (en horas) *</label>
+          <input type="number" id="solHoras" min="1" max="5" value="1" required />
         </div>
 
         <p id="errorPublicar" class="form-error hidden"></p>
@@ -170,16 +288,16 @@
     </div>
   </div>
 
-  <!-- Modal 2: Validar PIN y guardar bitácora (RF-04) -->
-  <div id="modalCompletar" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalCompletar">
+  <!-- MODAL 4: VALIDAR PIN Y CERRAR (POST /api/solicitudes/completar) -->
+  <div id="modalCompletar" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloCompletar">
     <div class="modal-box">
       <div class="modal-header">
-        <h3 id="tituloModalCompletar">Confirmar Apoyo con Código PIN</h3>
-        <button class="btn-close" data-close="modalCompletar" aria-label="Cerrar ventana">&times;</button>
+        <h3 id="tituloCompletar">Certificar Apoyo con Código PIN</h3>
+        <button class="btn-close" data-close="modalCompletar" aria-label="Cerrar">&times;</button>
       </div>
 
       <p class="modal-info">
-        Solicita al adulto mayor o a su familiar el <strong>PIN de seguridad de 4 dígitos</strong> para certificar el acompañamiento y sumar tus horas.
+        Ingresa el <strong>PIN de seguridad de 4 dígitos</strong> suministrado por el adulto mayor o su familiar para validar el cierre y acreditar tus horas.
       </p>
 
       <form id="formCompletar" novalidate>
@@ -187,20 +305,22 @@
 
         <div class="form-group">
           <label for="inputPin">Código PIN de 4 dígitos *</label>
-          <input type="text" id="inputPin" inputmode="numeric" maxlength="4" placeholder="Ej. 4821" class="pin-input" required />
+          <input type="text" id="inputPin" inputmode="numeric" maxlength="4" placeholder="0000" class="pin-input" required />
         </div>
 
         <div class="form-group">
-          <label for="inputResumen">Bitácora: ¿Qué apoyo se realizó? *</label>
-          <textarea id="inputResumen" rows="3" minlength="10" maxlength="220" placeholder="Ej. Se agendó la cita con medicina general y se dejó guardada en el calendario del celular." required></textarea>
+          <label for="inputResumen">Bitácora de actividades realizadas *</label>
+          <textarea id="inputResumen" rows="3" minlength="10" maxlength="240" placeholder="Describe brevemente cómo ayudaste al adulto mayor..." required></textarea>
         </div>
 
         <div class="form-group">
-          <label for="inputCalificacion">Calificación de la experiencia (1 a 5)</label>
+          <label for="inputCalificacion">Calificación otorgada por el solicitante (1 a 5)</label>
           <select id="inputCalificacion">
             <option value="5">⭐⭐⭐⭐⭐ (5 - Excelente)</option>
             <option value="4">⭐⭐⭐⭐ (4 - Muy buena)</option>
             <option value="3">⭐⭐⭐ (3 - Buena)</option>
+            <option value="2">⭐⭐ (2 - Regular)</option>
+            <option value="1">⭐ (1 - Deficiente)</option>
           </select>
         </div>
 
@@ -208,18 +328,34 @@
 
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" data-close="modalCompletar">Cancelar</button>
-          <button type="submit" class="btn btn-success">Validar PIN y Cerrar</button>
+          <button type="submit" class="btn btn-success">Verificar PIN y Finalizar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Notificaciones flotantes -->
+  <!-- MODAL 5: CERTIFICADO DE HORAS DEL VOLUNTARIO -->
+  <div id="modalCertificado" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloCertificado">
+    <div class="modal-box certificate-box">
+      <div class="modal-header no-print">
+        <h3 id="tituloCertificado">Constancia de Servicio Comunitario</h3>
+        <button class="btn-close" data-close="modalCertificado" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div id="contenidoCertificado" class="certificate-sheet"></div>
+
+      <div class="modal-actions no-print">
+        <button type="button" class="btn btn-secondary" data-close="modalCertificado">Cerrar</button>
+        <button type="button" id="btnImprimirCertificado" class="btn btn-primary">Imprimir / Guardar PDF</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status"></div>
 
   <footer class="footer">
     <div class="container">
-      <p><strong>Puentes de Vida</strong> — Plataforma comunitaria de acompañamiento y apoyo digital | Arquitectura de 3 Capas</p>
+      <p><strong>Puentes de Vida</strong> — Plataforma de Apoyo Comunitario y Digital | Arquitectura de 3 Capas</p>
     </div>
   </footer>
 
