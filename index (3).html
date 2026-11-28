@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banco de Minutos | Intercambio de Tiempo</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <!-- Encabezado con Reloj de Minutos -->
+  <header>
+    <div class="nav-container">
+      <div class="brand">
+        <span>⏳ Banco de Minutos</span>
+      </div>
+      <div class="wallet-badge" id="userPanel">
+        <span id="userNameDisplay">Invitado</span>
+        <span class="minutes-count" id="userBalanceDisplay">60 min</span>
+        <button class="btn-outline-light" onclick="abrirModalAuth()">Cambiar Usuario</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Modal de Registro / Bono Inicial (RF-01) -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal">
+      <h2>👋 Bienvenido al Banco de Minutos</h2>
+      <p class="modal-subtitle">
+        Crea tu cuenta o ingresa. Al registrarte recibirás un <strong>bono inicial de 60 minutos</strong> para empezar a intercambiar favores.
+      </p>
+      <form id="authForm">
+        <div class="form-group">
+          <label for="authNombre">Tu nombre completo</label>
+          <input type="text" id="authNombre" placeholder="Ej: Laura Gómez" required />
+        </div>
+        <div class="form-group">
+          <label for="authCorreo">Correo electrónico</label>
+          <input type="email" id="authCorreo" placeholder="laura@ejemplo.com" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Entrar con 60 minutos gratis</button>
+      </form>
+    </div>
+  </div>
+
+  <main>
+    <!-- Columna Izquierda: Buscador y Muro de Favores -->
+    <section>
+      <div class="card">
+        <h2>🔍 Explorar Favores y Habilidades</h2>
+        <!-- Filtros sin recargar página (RF-05) -->
+        <div class="filters-bar">
+          <input type="text" id="searchInput" placeholder="Buscar por palabra (ej: inglés, bicicleta, Excel)..." />
+          <select id="filterTipo">
+            <option value="Todos">Todos los tipos</option>
+            <option value="Oferta">Solo Ofertas</option>
+            <option value="Solicitud">Solo Solicitudes</option>
+          </select>
+          <select id="filterCategoria">
+            <option value="Todas">Todas las categorías</option>
+            <option value="Estudio">Estudio</option>
+            <option value="Tecnología">Tecnología</option>
+            <option value="Hogar y Reparaciones">Hogar y Reparaciones</option>
+            <option value="Idiomas">Idiomas</option>
+          </select>
+        </div>
+
+        <div class="pub-grid" id="publicacionesList">
+          <!-- Se llena dinámicamente con JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Columna Derecha: Publicar e Historial -->
+    <aside>
+      <!-- Formulario Nueva Publicación (RF-02) -->
+      <div class="card">
+        <h2>➕ Publicar en el Banco</h2>
+        <form id="pubForm">
+          <div class="form-group">
+            <label for="pubTipo">¿Qué deseas publicar?</label>
+            <select id="pubTipo" required>
+              <option value="Oferta">Oferta (Ofrezco mi tiempo)</option>
+              <option value="Solicitud">Solicitud (Necesito ayuda)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="pubCategoria">Categoría</label>
+            <select id="pubCategoria" required>
+              <option value="Estudio">Estudio</option>
+              <option value="Idiomas">Idiomas</option>
+              <option value="Tecnología">Tecnología</option>
+              <option value="Hogar y Reparaciones">Hogar y Reparaciones</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="pubTitulo">Título corto</label>
+            <input type="text" id="pubTitulo" placeholder="Ej: Asesoría básica en Excel" required />
+          </div>
+
+          <div class="form-group">
+            <label for="pubDescripcion">Descripción</label>
+            <textarea id="pubDescripcion" rows="2" placeholder="Explica brevemente en qué consiste el favor..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="pubDuracion">Tiempo estimado (minutos)</label>
+            <input type="number" id="pubDuracion" min="5" max="240" step="5" value="30" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary">Publicar ahora</button>
+        </form>
+      </div>
+
+      <!-- Historial de Movimientos (RF-04) -->
+      <div class="card">
+        <h2>📜 Historial de Minutos</h2>
+        <ul class="history-list" id="historialList">
+          <!-- Se llena dinámicamente -->
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==========================================
+    // ESTADO INICIAL Y DATOS DE EJEMPLO
+    // ==========================================
+    let usuarioActual = JSON.parse(localStorage.getItem('bm_usuario')) || {
+      id: 1,
+      nombre: 'Camila Torres',
+      correo: 'camila@ejemplo.com',
+      saldo_minutos: 60
+    };
+
+    const publicacionesIniciales = [
+      {
+        id: 101,
+        usuario_id: 2,
+        autor: 'Mateo Ríos',
+        tipo: 'Oferta',
+        categoria: 'Idiomas',
+        titulo: 'Práctica de conversación en inglés',
+        descripcion: 'Te ayudo a practicar pronunciación y vocabulario básico para entrevistas o clases.',
+        duracion_min: 30,
+        estado: 'Activa'
+      },
+      {
+        id: 102,
+        usuario_id: 3,
+        autor: 'Valeria Gómez',
+        tipo: 'Solicitud',
+        categoria: 'Hogar y Reparaciones',
+        titulo: 'Ajuste de frenos de bicicleta',
+        descripcion: 'Necesito alguien con herramienta básica que me ayude a tensionar los frenos.',
+        duracion_min: 45,
+        estado: 'Activa'
+      },
+      {
+        id: 103,
+        usuario_id: 4,
+        autor: 'Andrés Mejía',
+        tipo: 'Oferta',
+        categoria: 'Estudio',
+        titulo: 'Asesoría en fórmulas de Excel',
+        descripcion: 'Explico BUSCARV, tablas dinámicas y formato condicional desde cero.',
+        duracion_min: 45,
+        estado: 'Activa'
+      }
+    ];
+
+    let publicaciones = JSON.parse(localStorage.getItem('bm_publicaciones')) || publicacionesIniciales;
+    let transacciones = JSON.parse(localStorage.getItem('bm_transacciones')) || [
+      {
+        id: 1,
+        texto: 'Bono de bienvenida al registrarte',
+        minutos: 60,
+        tipo: 'ingreso',
+        fecha: new Date().toLocaleDateString()
+      }
+    ];
+
+    function mostrarNotificacion(mensaje, esError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = mensaje;
+      toast.style.backgroundColor = esError ? 'var(--danger)' : 'var(--success)';
+      toast.style.display = 'block';
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3500);
+    }
+
+    function guardarEstado() {
+      localStorage.setItem('bm_usuario', JSON.stringify(usuarioActual));
+      localStorage.setItem('bm_publicaciones', JSON.stringify(publicaciones));
+      localStorage.setItem('bm_transacciones', JSON.stringify(transacciones));
+    }
+
+    function actualizarHeader() {
+      document.getElementById('userNameDisplay').textContent = usuarioActual.nombre;
+      document.getElementById('userBalanceDisplay').textContent = `${usuarioActual.saldo_minutos} min`;
+    }
+
+    function renderizarPublicaciones() {
+      const contenedor = document.getElementById('publicacionesList');
+      const textoBusqueda = document.getElementById('searchInput').value.toLowerCase().trim();
+      const filtroTipo = document.getElementById('filterTipo').value;
+      const filtroCat = document.getElementById('filterCategoria').value;
+
+      const filtradas = publicaciones.filter(pub => {
+        if (pub.estado !== 'Activa') return false;
+        const coincideTexto =
+          pub.titulo.toLowerCase().includes(textoBusqueda) ||
+          pub.descripcion.toLowerCase().includes(textoBusqueda);
+        const coincideTipo = filtroTipo === 'Todos' || pub.tipo === filtroTipo;
+        const coincideCat = filtroCat === 'Todas' || pub.categoria === filtroCat;
+        return coincideTexto && coincideTipo && coincideCat;
+      });
+
+      if (filtradas.length === 0) {
+        contenedor.innerHTML = `<p class="empty-msg">No se encontraron publicaciones con esos filtros.</p>`;
+        return;
+      }
+
+      contenedor.innerHTML = filtradas.map(pub => {
+        const esPropia = pub.usuario_id === usuarioActual.id;
+        const esOferta = pub.tipo === 'Oferta';
+        const textoBoton = esPropia
+          ? 'Tu publicación'
+          : esOferta
+          ? `Pedir favor (-${pub.duracion_min} min)`
+          : `Ayudar (+${pub.duracion_min} min)`;
+
+        return `
+          <article class="pub-item">
+            <div class="pub-header">
+              <div>
+                <span class="badge ${esOferta ? 'badge-oferta' : 'badge-solicitud'}">${pub.tipo}</span>
+                <span class="badge badge-cat">${pub.categoria}</span>
+              </div>
+              <span class="duration-tag">⏱ ${pub.duracion_min} min</span>
+            </div>
+            <h3 class="pub-title">${escaparHTML(pub.titulo)}</h3>
+            <p class="pub-desc">${escaparHTML(pub.descripcion)}</p>
+            <div class="pub-footer">
+              <span class="pub-meta">Publicado por: <strong>${escaparHTML(pub.autor)}</strong></span>
+              <button 
+                class="btn btn-action" 
+                ${esPropia ? 'disabled' : ''} 
+                onclick="ejecutarIntercambio(${pub.id})">
+                ${textoBoton}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderizarHistorial() {
+      const lista = document.getElementById('historialList');
+      lista.innerHTML = transacciones.map(t => `
+        <li class="history-item ${t.tipo}">
+          <strong>${t.tipo === 'ingreso' ? '+' : '-'}${t.minutos} min</strong> — ${escaparHTML(t.texto)}
+          <div class="history-date">${t.fecha}</div>
+        </li>
+      `).join('');
+    }
+
+    function ejecutarIntercambio(pubId) {
+      const pub = publicaciones.find(p => p.id === pubId);
+      if (!pub || pub.estado !== 'Activa') return;
+
+      if (pub.usuario_id === usuarioActual.id) {
+        mostrarNotificacion('No puedes intercambiar minutos contigo mismo.', true);
+        return;
+      }
+
+      if (pub.tipo === 'Oferta') {
+        if (usuarioActual.saldo_minutos < pub.duracion_min) {
+          mostrarNotificacion(`Saldo insuficiente. Tienes ${usuarioActual.saldo_minutos} min y necesitas ${pub.duracion_min} min.`, true);
+          return;
+        }
+
+        usuarioActual.saldo_minutos -= pub.duracion_min;
+        transacciones.unshift({
+          id: Date.now(),
+          texto: `Recibiste ayuda: "${pub.titulo}" de ${pub.autor}`,
+          minutos: pub.duracion_min,
+          tipo: 'gasto',
+          fecha: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        mostrarNotificacion(`¡Intercambio realizado! Se descontaron ${pub.duracion_min} min.`);
+      } else {
+        usuarioActual.saldo_minutos += pub.duracion_min;
+        transacciones.unshift({
+          id: Date.now(),
+          texto: `Ayudaste en: "${pub.titulo}" a ${pub.autor}`,
+          minutos: pub.duracion_min,
+          tipo: 'ingreso',
+          fecha: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        mostrarNotificacion(`¡Excelente! Ganaste +${pub.duracion_min} min por ayudar.`);
+      }
+
+      pub.estado = 'Completada';
+      guardarEstado();
+      actualizarHeader();
+      renderizarPublicaciones();
+      renderizarHistorial();
+    }
+
+    function escaparHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    document.getElementById('pubForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const tipo = document.getElementById('pubTipo').value;
+      const categoria = document.getElementById('pubCategoria').value;
+      const titulo = document.getElementById('pubTitulo').value.trim();
+      const descripcion = document.getElementById('pubDescripcion').value.trim();
+      const duracion = parseInt(document.getElementById('pubDuracion').value, 10);
+
+      if (!titulo || !descripcion || isNaN(duracion) || duracion <= 0) {
+        mostrarNotificacion('Por favor completa todos los campos correctamente.', true);
+        return;
+      }
+
+      if (tipo === 'Solicitud' && usuarioActual.saldo_minutos < duracion) {
+        mostrarNotificacion(`No tienes suficientes minutos (${usuarioActual.saldo_minutos} min) para solicitar un favor de ${duracion} min.`, true);
+        return;
+      }
+
+      const nuevaPub = {
+        id: Date.now(),
+        usuario_id: usuarioActual.id,
+        autor: usuarioActual.nombre,
+        tipo,
+        categoria,
+        titulo,
+        descripcion,
+        duracion_min: duracion,
+        estado: 'Activa'
+      };
+
+      publicaciones.unshift(nuevaPub);
+      guardarEstado();
+      renderizarPublicaciones();
+      this.reset();
+      document.getElementById('pubDuracion').value = 30;
+      mostrarNotificacion('Publicación creada con éxito.');
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderizarPublicaciones);
+    document.getElementById('filterTipo').addEventListener('change', renderizarPublicaciones);
+    document.getElementById('filterCategoria').addEventListener('change', renderizarPublicaciones);
+
+    function abrirModalAuth() {
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    document.getElementById('authForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const nombre = document.getElementById('authNombre').value.trim();
+      const correo = document.getElementById('authCorreo').value.trim();
+
+      if (!nombre || !correo) return;
+
+      usuarioActual = {
+        id: Date.now(),
+        nombre,
+        correo,
+        saldo_minutos: 60
+      };
+
+      transacciones = [{
+        id: Date.now(),
+        texto: `Bono inicial de bienvenida para ${nombre}`,
+        minutos: 60,
+        tipo: 'ingreso',
+        fecha: new Date().toLocaleDateString()
+      }];
+
+      guardarEstado();
+      actualizarHeader();
+      renderizarPublicaciones();
+      renderizarHistorial();
+      document.getElementById('authModal').classList.add('hidden');
+      mostrarNotificacion(`¡Bienvenido ${nombre}! Recibiste 60 minutos gratis.`);
+    });
+
+    actualizarHeader();
+    renderizarPublicaciones();
+    renderizarHistorial();
+  </script>
+</body>
+</html>
