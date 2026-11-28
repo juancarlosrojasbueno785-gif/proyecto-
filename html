@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banco de Minutos | Intercambio de Tiempo</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --secondary: #f59e0b;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --oferta-bg: #dcfce7;
+      --oferta-text: #166534;
+      --solicitud-bg: #fef3c7;
+      --solicitud-text: #92400e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Barra superior y reloj de minutos */
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 1rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .nav-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .wallet-badge {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 600;
+    }
+
+    .minutes-count {
+      background: var(--secondary);
+      color: #1e293b;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    .btn-outline-light {
+      background: transparent;
+      border: 1px solid white;
+      color: white;
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .btn-outline-light:hover {
+      background: rgba(255,255,255,0.2);
+    }
+
+    /* Contenedor Principal */
+    main {
+      max-width: 1100px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 860px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Tarjetas y Formularios */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      margin-bottom: 1.5rem;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      margin-bottom: 1rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 0.9rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: var(--muted);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-action {
+      background: #0284c7;
+      color: white;
+      padding: 0.5rem 0.9rem;
+      width: auto;
+      font-size: 0.85rem;
+    }
+
+    .btn-action:hover {
+      background: #0369a1;
+    }
+
+    .btn-action:disabled {
+      background: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    /* Filtros (RF-05) */
+    .filters-bar {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 600px) {
+      .filters-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Listado de Publicaciones */
+    .pub-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .pub-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      transition: box-shadow 0.2s;
+    }
+
+    .pub-item:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+
+    .pub-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .badge-oferta {
+      background: var(--oferta-bg);
+      color: var(--oferta-text);
+    }
+
+    .badge-solicitud {
+      background: var(--solicitud-bg);
+      color: var(--solicitud-text);
+    }
+
+    .badge-cat {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .pub-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .pub-desc {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .pub-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.5rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .pub-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .duration-tag {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.95rem;
+    }
+
+    /* Historial de Transacciones (RF-04) */
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      font-size: 0.85rem;
+      padding: 0.7rem;
+      background: #f8fafc;
+      border-radius: 8px;
+      border-left: 4px solid var(--primary);
+    }
+
+    .history-item.gasto {
+      border-left-color: var(--danger);
+    }
+
+    .history-item.ingreso {
+      border-left-color: var(--success);
+    }
+
+    /* Alertas / Notificaciones */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 0.9rem 1.25rem;
+      border-radius: 8px;
+      color: white;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      display: none;
+      z-index: 999;
+    }
+
+    /* Modal de Acceso / Registro (RF-01) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 200;
+    }
+
+    .modal {
+      background: white;
+      max-width: 400px;
+      width: 100%;
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Encabezado con Reloj de Minutos -->
+  <header>
+    <div class="nav-container">
+      <div class="brand">
+        <span>⏳ Banco de Minutos</span>
+      </div>
+      <div class="wallet-badge" id="userPanel">
+        <span id="userNameDisplay">Invitado</span>
+        <span class="minutes-count" id="userBalanceDisplay">60 min</span>
+        <button class="btn-outline-light" onclick="abrirModalAuth()">Cambiar Usuario</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Modal de Registro / Bono Inicial (RF-01) -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal">
+      <h2>👋 Bienvenido al Banco de Minutos</h2>
+      <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem;">
+        Crea tu cuenta o ingresa. Al registrarte recibirás un <strong>bono inicial de 60 minutos</strong> para empezar a intercambiar favores.
+      </p>
+      <form id="authForm">
+        <div class="form-group">
+          <label for="authNombre">Tu nombre completo</label>
+          <input type="text" id="authNombre" placeholder="Ej: Laura Gómez" required />
+        </div>
+        <div class="form-group">
+          <label for="authCorreo">Correo electrónico</label>
+          <input type="email" id="authCorreo" placeholder="laura@ejemplo.com" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Entrar con 60 minutos gratis</button>
+      </form>
+    </div>
+  </div>
+
+  <main>
+    <!-- Columna Izquierda: Buscador y Muro de Favores -->
+    <section>
+      <div class="card">
+        <h2>🔍 Explorar Favores y Habilidades</h2>
+        <!-- Filtros sin recargar página (RF-05) -->
+        <div class="filters-bar">
+          <input type="text" id="searchInput" placeholder="Buscar por palabra (ej: inglés, bicicleta, Excel)..." />
+          <select id="filterTipo">
+            <option value="Todos">Todos los tipos</option>
+            <option value="Oferta">Solo Ofertas</option>
+            <option value="Solicitud">Solo Solicitudes</option>
+          </select>
+          <select id="filterCategoria">
+            <option value="Todas">Todas las categorías</option>
+            <option value="Estudio">Estudio</option>
+            <option value="Tecnología">Tecnología</option>
+            <option value="Hogar y Reparaciones">Hogar y Reparaciones</option>
+            <option value="Idiomas">Idiomas</option>
+          </select>
+        </div>
+
+        <div class="pub-grid" id="publicacionesList">
+          <!-- Se llena dinámicamente con JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Columna Derecha: Publicar e Historial -->
+    <aside>
+      <!-- Formulario Nueva Publicación (RF-02) -->
+      <div class="card">
+        <h2>➕ Publicar en el Banco</h2>
+        <form id="pubForm">
+          <div class="form-group">
+            <label for="pubTipo">¿Qué deseas publicar?</label>
+            <select id="pubTipo" required>
+              <option value="Oferta">Oferta (Ofrezco mi tiempo)</option>
+              <option value="Solicitud">Solicitud (Necesito ayuda)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="pubCategoria">Categoría</label>
+            <select id="pubCategoria" required>
+              <option value="Estudio">Estudio</option>
+              <option value="Idiomas">Idiomas</option>
+              <option value="Tecnología">Tecnología</option>
+              <option value="Hogar y Reparaciones">Hogar y Reparaciones</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="pubTitulo">Título corto</label>
+            <input type="text" id="pubTitulo" placeholder="Ej: Asesoría básica en Excel" required />
+          </div>
+
+          <div class="form-group">
+            <label for="pubDescripcion">Descripción</label>
+            <textarea id="pubDescripcion" rows="2" placeholder="Explica brevemente en qué consiste el favor..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="pubDuracion">Tiempo estimado (minutos)</label>
+            <input type="number" id="pubDuracion" min="5" max="240" step="5" value="30" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary">Publicar ahora</button>
+        </form>
+      </div>
+
+      <!-- Historial de Movimientos (RF-04) -->
+      <div class="card">
+        <h2>📜 Historial de Minutos</h2>
+        <ul class="history-list" id="historialList">
+          <!-- Se llena dinámicamente -->
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==========================================
+    // ESTADO INICIAL Y DATOS DE EJEMPLO
+    // (Simula las tablas: usuarios, publicaciones, transacciones_tiempo)
+    // ==========================================
+    let usuarioActual = JSON.parse(localStorage.getItem('bm_usuario')) || {
+      id: 1,
+      nombre: 'Camila Torres',
+      correo: 'camila@ejemplo.com',
+      saldo_minutos: 60 // RF-01: Bono inicial de 60 minutos
+    };
+
+    const publicacionesIniciales = [
+      {
+        id: 101,
+        usuario_id: 2,
+        autor: 'Mateo Ríos',
+        tipo: 'Oferta',
+        categoria: 'Idiomas',
+        titulo: 'Práctica de conversación en inglés',
+        descripcion: 'Te ayudo a practicar pronunciación y vocabulario básico para entrevistas o clases.',
+        duracion_min: 30,
+        estado: 'Activa'
+      },
+      {
+        id: 102,
+        usuario_id: 3,
+        autor: 'Valeria Gómez',
+        tipo: 'Solicitud',
+        categoria: 'Hogar y Reparaciones',
+        titulo: 'Ajuste de frenos de bicicleta',
+        descripcion: 'Necesito alguien con herramienta básica que me ayude a tensionar los frenos.',
+        duracion_min: 45,
+        estado: 'Activa'
+      },
+      {
+        id: 103,
+        usuario_id: 4,
+        autor: 'Andrés Mejía',
+        tipo: 'Oferta',
+        categoria: 'Estudio',
+        titulo: 'Asesoría en fórmulas de Excel',
+        descripcion: 'Explico BUSCARV, tablas dinámicas y formato condicional desde cero.',
+        duracion_min: 45,
+        estado: 'Activa'
+      }
+    ];
+
+    let publicaciones = JSON.parse(localStorage.getItem('bm_publicaciones')) || publicacionesIniciales;
+    let transacciones = JSON.parse(localStorage.getItem('bm_transacciones')) || [
+      {
+        id: 1,
+        texto: 'Bono de bienvenida al registrarte',
+        minutos: 60,
+        tipo: 'ingreso',
+        fecha: new Date().toLocaleDateString()
+      }
+    ];
+
+    // ==========================================
+    // FUNCIONES DE INTERFAZ Y VALIDACIÓN
+    // ==========================================
+    function mostrarNotificacion(mensaje, esError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = mensaje;
+      toast.style.backgroundColor = esError ? 'var(--danger)' : 'var(--success)';
+      toast.style.display = 'block';
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3500);
+    }
+
+    function guardarEstado() {
+      localStorage.setItem('bm_usuario', JSON.stringify(usuarioActual));
+      localStorage.setItem('bm_publicaciones', JSON.stringify(publicaciones));
+      localStorage.setItem('bm_transacciones', JSON.stringify(transacciones));
+    }
+
+    function actualizarHeader() {
+      document.getElementById('userNameDisplay').textContent = usuarioActual.nombre;
+      document.getElementById('userBalanceDisplay').textContent = `${usuarioActual.saldo_minutos} min`;
+    }
+
+    // RF-05: Filtrar y renderizar publicaciones sin recargar
+    function renderizarPublicaciones() {
+      const contenedor = document.getElementById('publicacionesList');
+      const textoBusqueda = document.getElementById('searchInput').value.toLowerCase().trim();
+      const filtroTipo = document.getElementById('filterTipo').value;
+      const filtroCat = document.getElementById('filterCategoria').value;
+
+      const filtradas = publicaciones.filter(pub => {
+        if (pub.estado !== 'Activa') return false;
+        const coincideTexto =
+          pub.titulo.toLowerCase().includes(textoBusqueda) ||
+          pub.descripcion.toLowerCase().includes(textoBusqueda);
+        const coincideTipo = filtroTipo === 'Todos' || pub.tipo === filtroTipo;
+        const coincideCat = filtroCat === 'Todas' || pub.categoria === filtroCat;
+        return coincideTexto && coincideTipo && coincideCat;
+      });
+
+      if (filtradas.length === 0) {
+        contenedor.innerHTML = `<p style="color: var(--muted); text-align:center; padding: 1.5rem;">No se encontraron publicaciones con esos filtros.</p>`;
+        return;
+      }
+
+      contenedor.innerHTML = filtradas.map(pub => {
+        const esPropia = pub.usuario_id === usuarioActual.id;
+        const esOferta = pub.tipo === 'Oferta';
+        const textoBoton = esPropia
+          ? 'Tu publicación'
+          : esOferta
+          ? `Pedir favor (-${pub.duracion_min} min)`
+          : `Ayudar (+${pub.duracion_min} min)`;
+
+        return `
+          <article class="pub-item">
+            <div class="pub-header">
+              <div>
+                <span class="badge ${esOferta ? 'badge-oferta' : 'badge-solicitud'}">${pub.tipo}</span>
+                <span class="badge badge-cat">${pub.categoria}</span>
+              </div>
+              <span class="duration-tag">⏱ ${pub.duracion_min} min</span>
+            </div>
+            <h3 class="pub-title">${escaparHTML(pub.titulo)}</h3>
+            <p class="pub-desc">${escaparHTML(pub.descripcion)}</p>
+            <div class="pub-footer">
+              <span class="pub-meta">Publicado por: <strong>${escaparHTML(pub.autor)}</strong></span>
+              <button 
+                class="btn btn-action" 
+                ${esPropia ? 'disabled' : ''} 
+                onclick="ejecutarIntercambio(${pub.id})">
+                ${textoBoton}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // RF-04: Renderizar historial de transacciones
+    function renderizarHistorial() {
+      const lista = document.getElementById('historialList');
+      lista.innerHTML = transacciones.map(t => `
+        <li class="history-item ${t.tipo}">
+          <strong>${t.tipo === 'ingreso' ? '+' : '-'}${t.minutos} min</strong> — ${escaparHTML(t.texto)}
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">${t.fecha}</div>
+        </li>
+      `).join('');
+    }
+
+    // RF-03 & RF-04 & RNF-03: Validar saldo, evitar auto-transferencia y transferir minutos
+    function ejecutarIntercambio(pubId) {
+      const pub = publicaciones.find(p => p.id === pubId);
+      if (!pub || pub.estado !== 'Activa') return;
+
+      // RNF-03: Evitar pasarse minutos a sí mismo
+      if (pub.usuario_id === usuarioActual.id) {
+        mostrarNotificacion('No puedes intercambiar minutos contigo mismo.', true);
+        return;
+      }
+
+      if (pub.tipo === 'Oferta') {
+        // El usuario pide la oferta -> gasta minutos
+        // RF-03: Revisar saldo suficiente antes de pedir ayuda
+        if (usuarioActual.saldo_minutos < pub.duracion_min) {
+          mostrarNotificacion(`Saldo insuficiente. Tienes ${usuarioActual.saldo_minutos} min y necesitas ${pub.duracion_min} min.`, true);
+          return;
+        }
+
+        usuarioActual.saldo_minutos -= pub.duracion_min;
+        transacciones.unshift({
+          id: Date.now(),
+          texto: `Recibiste ayuda: "${pub.titulo}" de ${pub.autor}`,
+          minutos: pub.duracion_min,
+          tipo: 'gasto',
+          fecha: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        mostrarNotificacion(`¡Intercambio realizado! Se descontaron ${pub.duracion_min} min.`);
+      } else {
+        // El usuario atiende una solicitud -> gana minutos
+        usuarioActual.saldo_minutos += pub.duracion_min;
+        transacciones.unshift({
+          id: Date.now(),
+          texto: `Ayudaste en: "${pub.titulo}" a ${pub.autor}`,
+          minutos: pub.duracion_min,
+          tipo: 'ingreso',
+          fecha: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        mostrarNotificacion(`¡Excelente! Ganaste +${pub.duracion_min} min por ayudar.`);
+      }
+
+      pub.estado = 'Completada';
+      guardarEstado();
+      actualizarHeader();
+      renderizarPublicaciones();
+      renderizarHistorial();
+    }
+
+    // RNF-03: Sanitizar entradas contra textos maliciosos (XSS básico)
+    function escaparHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // ==========================================
+    // EVENTOS DE FORMULARIOS Y FILTROS
+    // ==========================================
+    document.getElementById('pubForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const tipo = document.getElementById('pubTipo').value;
+      const categoria = document.getElementById('pubCategoria').value;
+      const titulo = document.getElementById('pubTitulo').value.trim();
+      const descripcion = document.getElementById('pubDescripcion').value.trim();
+      const duracion = parseInt(document.getElementById('pubDuracion').value, 10);
+
+      if (!titulo || !descripcion || isNaN(duracion) || duracion <= 0) {
+        mostrarNotificacion('Por favor completa todos los campos correctamente.', true);
+        return;
+      }
+
+      // Si publica una solicitud, validar que tenga saldo para pagarla
+      if (tipo === 'Solicitud' && usuarioActual.saldo_minutos < duracion) {
+        mostrarNotificacion(`No tienes suficientes minutos (${usuarioActual.saldo_minutos} min) para solicitar un favor de ${duracion} min.`, true);
+        return;
+      }
+
+      const nuevaPub = {
+        id: Date.now(),
+        usuario_id: usuarioActual.id,
+        autor: usuarioActual.nombre,
+        tipo,
+        categoria,
+        titulo,
+        descripcion,
+        duracion_min: duracion,
+        estado: 'Activa'
+      };
+
+      publicaciones.unshift(nuevaPub);
+      guardarEstado();
+      renderizarPublicaciones();
+      this.reset();
+      document.getElementById('pubDuracion').value = 30;
+      mostrarNotificacion('Publicación creada con éxito.');
+    });
+
+    // Eventos de búsqueda y filtros en tiempo real
+    document.getElementById('searchInput').addEventListener('input', renderizarPublicaciones);
+    document.getElementById('filterTipo').addEventListener('change', renderizarPublicaciones);
+    document.getElementById('filterCategoria').addEventListener('change', renderizarPublicaciones);
+
+    // Modal de cambio/registro de usuario (RF-01)
+    function abrirModalAuth() {
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    document.getElementById('authForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const nombre = document.getElementById('authNombre').value.trim();
+      const correo = document.getElementById('authCorreo').value.trim();
+
+      if (!nombre || !correo) return;
+
+      usuarioActual = {
+        id: Date.now(),
+        nombre,
+        correo,
+        saldo_minutos: 60 // Bono inicial de 60 min
+      };
+
+      transacciones = [{
+        id: Date.now(),
+        texto: `Bono inicial de bienvenida para ${nombre}`,
+        minutos: 60,
+        tipo: 'ingreso',
+        fecha: new Date().toLocaleDateString()
+      }];
+
+      guardarEstado();
+      actualizarHeader();
+      renderizarPublicaciones();
+      renderizarHistorial();
+      document.getElementById('authModal').classList.add('hidden');
+      mostrarNotificacion(`¡Bienvenido ${nombre}! Recibiste 60 minutos gratis.`);
+    });
+
+    // Inicializar vista al cargar
+    actualizarHeader();
+    renderizarPublicaciones();
+    renderizarHistorial();
+  </script>
+</body>
+</html>
