@@ -3,402 +3,226 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Banco de Minutos | Intercambio de Tiempo</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <title>Puentes de Vida | Red de Apoyo Comunitario y Digital</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-
-  <!-- Encabezado con Reloj de Minutos -->
-  <header>
-    <div class="nav-container">
+  <!-- Barra superior -->
+  <header class="navbar">
+    <div class="container navbar-content">
       <div class="brand">
-        <span>⏳ Banco de Minutos</span>
+        <span class="brand-icon" aria-hidden="true">🤝</span>
+        <div>
+          <h1>Puentes de Vida</h1>
+          <p class="subtitle">Apoyo digital, trámites y compañía para adultos mayores</p>
+        </div>
       </div>
-      <div class="wallet-badge" id="userPanel">
-        <span id="userNameDisplay">Invitado</span>
-        <span class="minutes-count" id="userBalanceDisplay">60 min</span>
-        <button class="btn-outline-light" onclick="abrirModalAuth()">Cambiar Usuario</button>
+
+      <div class="user-controls">
+        <label for="roleSelector" class="sr-only">Cambiar perfil activo</label>
+        <select id="roleSelector" class="role-select" title="Cambiar perfil de demostración">
+          <option value="VOLUNTARIO">Modo: Voluntario (Mateo G. — 14 hrs)</option>
+          <option value="ADULTO_MAYOR">Modo: Adulto Mayor / Familiar (Doña Martha)</option>
+        </select>
+        <button id="btnAbrirPublicar" class="btn btn-primary">+ Pedir Apoyo</button>
       </div>
     </div>
   </header>
 
-  <!-- Modal de Registro / Bono Inicial (RF-01) -->
-  <div class="modal-backdrop hidden" id="authModal">
-    <div class="modal">
-      <h2>👋 Bienvenido al Banco de Minutos</h2>
-      <p class="modal-subtitle">
-        Crea tu cuenta o ingresa. Al registrarte recibirás un <strong>bono inicial de 60 minutos</strong> para empezar a intercambiar favores.
-      </p>
-      <form id="authForm">
+  <main class="container main-layout">
+    <!-- Panel de resumen e impacto -->
+    <section class="stats-grid" aria-label="Indicadores de la comunidad">
+      <article class="stat-card">
+        <span class="stat-label">Solicitudes Abiertas</span>
+        <strong id="statAbiertas" class="stat-value">0</strong>
+        <span class="stat-hint">Esperando un voluntario cercano</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">En Curso (Con PIN)</span>
+        <strong id="statAsignadas" class="stat-value">0</strong>
+        <span class="stat-hint">Acompañamientos activos hoy</span>
+      </article>
+      <article class="stat-card highlight-card">
+        <span class="stat-label">Horas Comunitarias Certificadas</span>
+        <strong id="statHoras" class="stat-value">14 hrs</strong>
+        <span class="stat-hint">Acumuladas en bitácoras verificadas</span>
+      </article>
+    </section>
+
+    <!-- Barra de filtros dinámicos (RF-05) -->
+    <section class="filters-bar" aria-label="Filtros de búsqueda">
+      <div class="filter-group">
+        <label for="filtroBusqueda">Buscar ayuda</label>
+        <input type="search" id="filtroBusqueda" placeholder="Ej. cita EPS, celular, lectura..." />
+      </div>
+
+      <div class="filter-group">
+        <label for="filtroBarrio">Barrio / Zona</label>
+        <select id="filtroBarrio">
+          <option value="TODOS">Todos los barrios</option>
+          <option value="Álamos">Álamos</option>
+          <option value="Cuba">Cuba</option>
+          <option value="Centro">Centro</option>
+          <option value="Dosquebradas">Dosquebradas</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filtroCategoria">Categoría</label>
+        <select id="filtroCategoria">
+          <option value="TODAS">Todas las categorías</option>
+          <option value="Trámites Digitales">Trámites Digitales</option>
+          <option value="Compañía y Lectura">Compañía y Lectura</option>
+          <option value="Soporte Celular / PC">Soporte Celular / PC</option>
+          <option value="Diligencias Cercanas">Diligencias Cercanas</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filtroEstado">Estado</label>
+        <select id="filtroEstado">
+          <option value="TODOS">Todos los estados</option>
+          <option value="ABIERTA">Abiertas</option>
+          <option value="ASIGNADA">Asignadas (En curso)</option>
+          <option value="COMPLETADA">Completadas</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Tablero principal de solicitudes -->
+    <section aria-live="polite">
+      <div class="section-header">
+        <h2>Solicitudes de la Comunidad</h2>
+        <button id="btnResetDemo" class="btn btn-ghost" title="Restaurar datos de ejemplo">
+          Restaurar datos demo
+        </button>
+      </div>
+      <div id="listaSolicitudes" class="cards-grid"></div>
+    </section>
+
+    <!-- Historial de bitácoras verificadas (RF-04) -->
+    <section class="bitacoras-section">
+      <h2>Bitácoras Recientes de Apoyo Completado</h2>
+      <div id="listaBitacoras" class="bitacoras-list"></div>
+    </section>
+  </main>
+
+  <!-- Modal 1: Crear nueva solicitud (RF-02) -->
+  <div id="modalPublicar" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalPublicar">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="tituloModalPublicar">Publicar Solicitud de Apoyo</h3>
+        <button class="btn-close" data-close="modalPublicar" aria-label="Cerrar ventana">&times;</button>
+      </div>
+
+      <form id="formPublicar" novalidate>
         <div class="form-group">
-          <label for="authNombre">Tu nombre completo</label>
-          <input type="text" id="authNombre" placeholder="Ej: Laura Gómez" required />
+          <label for="solicitanteNombre">Nombre del Adulto Mayor o Familiar *</label>
+          <input type="text" id="solicitanteNombre" required maxlength="60" placeholder="Ej. Sra. Martha Lucía Gómez" />
         </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="solicitudBarrio">Barrio *</label>
+            <select id="solicitudBarrio" required>
+              <option value="">Selecciona barrio...</option>
+              <option value="Álamos">Álamos</option>
+              <option value="Cuba">Cuba</option>
+              <option value="Centro">Centro</option>
+              <option value="Dosquebradas">Dosquebradas</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="solicitudCategoria">Tipo de Ayuda *</label>
+            <select id="solicitudCategoria" required>
+              <option value="">Selecciona categoría...</option>
+              <option value="Trámites Digitales">Trámites Digitales</option>
+              <option value="Compañía y Lectura">Compañía y Lectura</option>
+              <option value="Soporte Celular / PC">Soporte Celular / PC</option>
+              <option value="Diligencias Cercanas">Diligencias Cercanas</option>
+            </select>
+          </div>
+        </div>
+
         <div class="form-group">
-          <label for="authCorreo">Correo electrónico</label>
-          <input type="email" id="authCorreo" placeholder="laura@ejemplo.com" required />
+          <label for="solicitudTitulo">¿Qué necesitas exactamente? *</label>
+          <input type="text" id="solicitudTitulo" required minlength="8" maxlength="90" placeholder="Ej. Ayuda para descargar resultados de laboratorio en PDF" />
         </div>
-        <button type="submit" class="btn btn-primary">Entrar con 60 minutos gratis</button>
+
+        <div class="form-group">
+          <label for="solicitudDescripcion">Detalles y horario sugerido *</label>
+          <textarea id="solicitudDescripcion" rows="3" required minlength="10" maxlength="250" placeholder="Indica día, hora aproximada y si requiere acompañamiento presencial o videollamada."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="solicitudHoras">Duración estimada (en horas) *</label>
+          <input type="number" id="solicitudHoras" min="1" max="5" value="1" required />
+        </div>
+
+        <p id="errorPublicar" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="modalPublicar">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Publicar y Generar PIN</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <main>
-    <!-- Columna Izquierda: Buscador y Muro de Favores -->
-    <section>
-      <div class="card">
-        <h2>🔍 Explorar Favores y Habilidades</h2>
-        <!-- Filtros sin recargar página (RF-05) -->
-        <div class="filters-bar">
-          <input type="text" id="searchInput" placeholder="Buscar por palabra (ej: inglés, bicicleta, Excel)..." />
-          <select id="filterTipo">
-            <option value="Todos">Todos los tipos</option>
-            <option value="Oferta">Solo Ofertas</option>
-            <option value="Solicitud">Solo Solicitudes</option>
-          </select>
-          <select id="filterCategoria">
-            <option value="Todas">Todas las categorías</option>
-            <option value="Estudio">Estudio</option>
-            <option value="Tecnología">Tecnología</option>
-            <option value="Hogar y Reparaciones">Hogar y Reparaciones</option>
-            <option value="Idiomas">Idiomas</option>
+  <!-- Modal 2: Validar PIN y guardar bitácora (RF-04) -->
+  <div id="modalCompletar" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalCompletar">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="tituloModalCompletar">Confirmar Apoyo con Código PIN</h3>
+        <button class="btn-close" data-close="modalCompletar" aria-label="Cerrar ventana">&times;</button>
+      </div>
+
+      <p class="modal-info">
+        Solicita al adulto mayor o a su familiar el <strong>PIN de seguridad de 4 dígitos</strong> para certificar el acompañamiento y sumar tus horas.
+      </p>
+
+      <form id="formCompletar" novalidate>
+        <input type="hidden" id="completarSolicitudId" />
+
+        <div class="form-group">
+          <label for="inputPin">Código PIN de 4 dígitos *</label>
+          <input type="text" id="inputPin" inputmode="numeric" maxlength="4" placeholder="Ej. 4821" class="pin-input" required />
+        </div>
+
+        <div class="form-group">
+          <label for="inputResumen">Bitácora: ¿Qué apoyo se realizó? *</label>
+          <textarea id="inputResumen" rows="3" minlength="10" maxlength="220" placeholder="Ej. Se agendó la cita con medicina general y se dejó guardada en el calendario del celular." required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="inputCalificacion">Calificación de la experiencia (1 a 5)</label>
+          <select id="inputCalificacion">
+            <option value="5">⭐⭐⭐⭐⭐ (5 - Excelente)</option>
+            <option value="4">⭐⭐⭐⭐ (4 - Muy buena)</option>
+            <option value="3">⭐⭐⭐ (3 - Buena)</option>
           </select>
         </div>
 
-        <div class="pub-grid" id="publicacionesList">
-          <!-- Se llena dinámicamente con JavaScript -->
+        <p id="errorCompletar" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="modalCompletar">Cancelar</button>
+          <button type="submit" class="btn btn-success">Validar PIN y Cerrar</button>
         </div>
-      </div>
-    </section>
+      </form>
+    </div>
+  </div>
 
-    <!-- Columna Derecha: Publicar e Historial -->
-    <aside>
-      <!-- Formulario Nueva Publicación (RF-02) -->
-      <div class="card">
-        <h2>➕ Publicar en el Banco</h2>
-        <form id="pubForm">
-          <div class="form-group">
-            <label for="pubTipo">¿Qué deseas publicar?</label>
-            <select id="pubTipo" required>
-              <option value="Oferta">Oferta (Ofrezco mi tiempo)</option>
-              <option value="Solicitud">Solicitud (Necesito ayuda)</option>
-            </select>
-          </div>
+  <!-- Notificaciones flotantes -->
+  <div id="toast" class="toast hidden" role="status"></div>
 
-          <div class="form-group">
-            <label for="pubCategoria">Categoría</label>
-            <select id="pubCategoria" required>
-              <option value="Estudio">Estudio</option>
-              <option value="Idiomas">Idiomas</option>
-              <option value="Tecnología">Tecnología</option>
-              <option value="Hogar y Reparaciones">Hogar y Reparaciones</option>
-            </select>
-          </div>
+  <footer class="footer">
+    <div class="container">
+      <p><strong>Puentes de Vida</strong> — Plataforma comunitaria de acompañamiento y apoyo digital | Arquitectura de 3 Capas</p>
+    </div>
+  </footer>
 
-          <div class="form-group">
-            <label for="pubTitulo">Título corto</label>
-            <input type="text" id="pubTitulo" placeholder="Ej: Asesoría básica en Excel" required />
-          </div>
-
-          <div class="form-group">
-            <label for="pubDescripcion">Descripción</label>
-            <textarea id="pubDescripcion" rows="2" placeholder="Explica brevemente en qué consiste el favor..." required></textarea>
-          </div>
-
-          <div class="form-group">
-            <label for="pubDuracion">Tiempo estimado (minutos)</label>
-            <input type="number" id="pubDuracion" min="5" max="240" step="5" value="30" required />
-          </div>
-
-          <button type="submit" class="btn btn-primary">Publicar ahora</button>
-        </form>
-      </div>
-
-      <!-- Historial de Movimientos (RF-04) -->
-      <div class="card">
-        <h2>📜 Historial de Minutos</h2>
-        <ul class="history-list" id="historialList">
-          <!-- Se llena dinámicamente -->
-        </ul>
-      </div>
-    </aside>
-  </main>
-
-  <div class="toast" id="toast"></div>
-
-  <script>
-    // ==========================================
-    // ESTADO INICIAL Y DATOS DE EJEMPLO
-    // ==========================================
-    let usuarioActual = JSON.parse(localStorage.getItem('bm_usuario')) || {
-      id: 1,
-      nombre: 'Camila Torres',
-      correo: 'camila@ejemplo.com',
-      saldo_minutos: 60
-    };
-
-    const publicacionesIniciales = [
-      {
-        id: 101,
-        usuario_id: 2,
-        autor: 'Mateo Ríos',
-        tipo: 'Oferta',
-        categoria: 'Idiomas',
-        titulo: 'Práctica de conversación en inglés',
-        descripcion: 'Te ayudo a practicar pronunciación y vocabulario básico para entrevistas o clases.',
-        duracion_min: 30,
-        estado: 'Activa'
-      },
-      {
-        id: 102,
-        usuario_id: 3,
-        autor: 'Valeria Gómez',
-        tipo: 'Solicitud',
-        categoria: 'Hogar y Reparaciones',
-        titulo: 'Ajuste de frenos de bicicleta',
-        descripcion: 'Necesito alguien con herramienta básica que me ayude a tensionar los frenos.',
-        duracion_min: 45,
-        estado: 'Activa'
-      },
-      {
-        id: 103,
-        usuario_id: 4,
-        autor: 'Andrés Mejía',
-        tipo: 'Oferta',
-        categoria: 'Estudio',
-        titulo: 'Asesoría en fórmulas de Excel',
-        descripcion: 'Explico BUSCARV, tablas dinámicas y formato condicional desde cero.',
-        duracion_min: 45,
-        estado: 'Activa'
-      }
-    ];
-
-    let publicaciones = JSON.parse(localStorage.getItem('bm_publicaciones')) || publicacionesIniciales;
-    let transacciones = JSON.parse(localStorage.getItem('bm_transacciones')) || [
-      {
-        id: 1,
-        texto: 'Bono de bienvenida al registrarte',
-        minutos: 60,
-        tipo: 'ingreso',
-        fecha: new Date().toLocaleDateString()
-      }
-    ];
-
-    function mostrarNotificacion(mensaje, esError = false) {
-      const toast = document.getElementById('toast');
-      toast.textContent = mensaje;
-      toast.style.backgroundColor = esError ? 'var(--danger)' : 'var(--success)';
-      toast.style.display = 'block';
-      setTimeout(() => {
-        toast.style.display = 'none';
-      }, 3500);
-    }
-
-    function guardarEstado() {
-      localStorage.setItem('bm_usuario', JSON.stringify(usuarioActual));
-      localStorage.setItem('bm_publicaciones', JSON.stringify(publicaciones));
-      localStorage.setItem('bm_transacciones', JSON.stringify(transacciones));
-    }
-
-    function actualizarHeader() {
-      document.getElementById('userNameDisplay').textContent = usuarioActual.nombre;
-      document.getElementById('userBalanceDisplay').textContent = `${usuarioActual.saldo_minutos} min`;
-    }
-
-    function renderizarPublicaciones() {
-      const contenedor = document.getElementById('publicacionesList');
-      const textoBusqueda = document.getElementById('searchInput').value.toLowerCase().trim();
-      const filtroTipo = document.getElementById('filterTipo').value;
-      const filtroCat = document.getElementById('filterCategoria').value;
-
-      const filtradas = publicaciones.filter(pub => {
-        if (pub.estado !== 'Activa') return false;
-        const coincideTexto =
-          pub.titulo.toLowerCase().includes(textoBusqueda) ||
-          pub.descripcion.toLowerCase().includes(textoBusqueda);
-        const coincideTipo = filtroTipo === 'Todos' || pub.tipo === filtroTipo;
-        const coincideCat = filtroCat === 'Todas' || pub.categoria === filtroCat;
-        return coincideTexto && coincideTipo && coincideCat;
-      });
-
-      if (filtradas.length === 0) {
-        contenedor.innerHTML = `<p class="empty-msg">No se encontraron publicaciones con esos filtros.</p>`;
-        return;
-      }
-
-      contenedor.innerHTML = filtradas.map(pub => {
-        const esPropia = pub.usuario_id === usuarioActual.id;
-        const esOferta = pub.tipo === 'Oferta';
-        const textoBoton = esPropia
-          ? 'Tu publicación'
-          : esOferta
-          ? `Pedir favor (-${pub.duracion_min} min)`
-          : `Ayudar (+${pub.duracion_min} min)`;
-
-        return `
-          <article class="pub-item">
-            <div class="pub-header">
-              <div>
-                <span class="badge ${esOferta ? 'badge-oferta' : 'badge-solicitud'}">${pub.tipo}</span>
-                <span class="badge badge-cat">${pub.categoria}</span>
-              </div>
-              <span class="duration-tag">⏱ ${pub.duracion_min} min</span>
-            </div>
-            <h3 class="pub-title">${escaparHTML(pub.titulo)}</h3>
-            <p class="pub-desc">${escaparHTML(pub.descripcion)}</p>
-            <div class="pub-footer">
-              <span class="pub-meta">Publicado por: <strong>${escaparHTML(pub.autor)}</strong></span>
-              <button 
-                class="btn btn-action" 
-                ${esPropia ? 'disabled' : ''} 
-                onclick="ejecutarIntercambio(${pub.id})">
-                ${textoBoton}
-              </button>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    function renderizarHistorial() {
-      const lista = document.getElementById('historialList');
-      lista.innerHTML = transacciones.map(t => `
-        <li class="history-item ${t.tipo}">
-          <strong>${t.tipo === 'ingreso' ? '+' : '-'}${t.minutos} min</strong> — ${escaparHTML(t.texto)}
-          <div class="history-date">${t.fecha}</div>
-        </li>
-      `).join('');
-    }
-
-    function ejecutarIntercambio(pubId) {
-      const pub = publicaciones.find(p => p.id === pubId);
-      if (!pub || pub.estado !== 'Activa') return;
-
-      if (pub.usuario_id === usuarioActual.id) {
-        mostrarNotificacion('No puedes intercambiar minutos contigo mismo.', true);
-        return;
-      }
-
-      if (pub.tipo === 'Oferta') {
-        if (usuarioActual.saldo_minutos < pub.duracion_min) {
-          mostrarNotificacion(`Saldo insuficiente. Tienes ${usuarioActual.saldo_minutos} min y necesitas ${pub.duracion_min} min.`, true);
-          return;
-        }
-
-        usuarioActual.saldo_minutos -= pub.duracion_min;
-        transacciones.unshift({
-          id: Date.now(),
-          texto: `Recibiste ayuda: "${pub.titulo}" de ${pub.autor}`,
-          minutos: pub.duracion_min,
-          tipo: 'gasto',
-          fecha: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        });
-        mostrarNotificacion(`¡Intercambio realizado! Se descontaron ${pub.duracion_min} min.`);
-      } else {
-        usuarioActual.saldo_minutos += pub.duracion_min;
-        transacciones.unshift({
-          id: Date.now(),
-          texto: `Ayudaste en: "${pub.titulo}" a ${pub.autor}`,
-          minutos: pub.duracion_min,
-          tipo: 'ingreso',
-          fecha: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        });
-        mostrarNotificacion(`¡Excelente! Ganaste +${pub.duracion_min} min por ayudar.`);
-      }
-
-      pub.estado = 'Completada';
-      guardarEstado();
-      actualizarHeader();
-      renderizarPublicaciones();
-      renderizarHistorial();
-    }
-
-    function escaparHTML(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
-
-    document.getElementById('pubForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-
-      const tipo = document.getElementById('pubTipo').value;
-      const categoria = document.getElementById('pubCategoria').value;
-      const titulo = document.getElementById('pubTitulo').value.trim();
-      const descripcion = document.getElementById('pubDescripcion').value.trim();
-      const duracion = parseInt(document.getElementById('pubDuracion').value, 10);
-
-      if (!titulo || !descripcion || isNaN(duracion) || duracion <= 0) {
-        mostrarNotificacion('Por favor completa todos los campos correctamente.', true);
-        return;
-      }
-
-      if (tipo === 'Solicitud' && usuarioActual.saldo_minutos < duracion) {
-        mostrarNotificacion(`No tienes suficientes minutos (${usuarioActual.saldo_minutos} min) para solicitar un favor de ${duracion} min.`, true);
-        return;
-      }
-
-      const nuevaPub = {
-        id: Date.now(),
-        usuario_id: usuarioActual.id,
-        autor: usuarioActual.nombre,
-        tipo,
-        categoria,
-        titulo,
-        descripcion,
-        duracion_min: duracion,
-        estado: 'Activa'
-      };
-
-      publicaciones.unshift(nuevaPub);
-      guardarEstado();
-      renderizarPublicaciones();
-      this.reset();
-      document.getElementById('pubDuracion').value = 30;
-      mostrarNotificacion('Publicación creada con éxito.');
-    });
-
-    document.getElementById('searchInput').addEventListener('input', renderizarPublicaciones);
-    document.getElementById('filterTipo').addEventListener('change', renderizarPublicaciones);
-    document.getElementById('filterCategoria').addEventListener('change', renderizarPublicaciones);
-
-    function abrirModalAuth() {
-      document.getElementById('authModal').classList.remove('hidden');
-    }
-
-    document.getElementById('authForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      const nombre = document.getElementById('authNombre').value.trim();
-      const correo = document.getElementById('authCorreo').value.trim();
-
-      if (!nombre || !correo) return;
-
-      usuarioActual = {
-        id: Date.now(),
-        nombre,
-        correo,
-        saldo_minutos: 60
-      };
-
-      transacciones = [{
-        id: Date.now(),
-        texto: `Bono inicial de bienvenida para ${nombre}`,
-        minutos: 60,
-        tipo: 'ingreso',
-        fecha: new Date().toLocaleDateString()
-      }];
-
-      guardarEstado();
-      actualizarHeader();
-      renderizarPublicaciones();
-      renderizarHistorial();
-      document.getElementById('authModal').classList.add('hidden');
-      mostrarNotificacion(`¡Bienvenido ${nombre}! Recibiste 60 minutos gratis.`);
-    });
-
-    actualizarHeader();
-    renderizarPublicaciones();
-    renderizarHistorial();
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>
