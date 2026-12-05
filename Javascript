@@ -1,0 +1,724 @@
+/**
+ * CINEMATCH — Arquitectura en 3 Capas
+ * 1. Persistencia estructurada en LocalStorage (usuarios, titulos, salas, historial, sesion)
+ * 2. Capa Lógica API REST (algoritmo de afinidad %, salas grupales por código, votación ponderada y desempate)
+ * 3. Capa de Presentación dinámica y responsiva
+ */
+
+const CM_KEYS = {
+  USUARIOS: "cm_db_usuarios_v1",
+  TITULOS: "cm_db_titulos_v1",
+  SALAS: "cm_db_salas_v1",
+  HISTORIAL: "cm_db_historial_v1",
+  SESION: "cm_db_sesion_v1"
+};
+
+const CATALOGO_BASE = [
+  {
+    id: "tit_1",
+    titulo: "Dune: Parte Dos",
+    tipo: "Película",
+    genero: "Ciencia Ficción",
+    animo: "Adrenalina",
+    plataforma: "Max",
+    duracion: 166,
+    anio: 2024,
+    rating: 4.9,
+    sinopsis: "Paul Atreides se une a los Fremen en una guerra épica por el control de Arrakis y el destino del universo."
+  },
+  {
+    id: "tit_2",
+    titulo: "Severance (Separación)",
+    tipo: "Serie",
+    genero: "Thriller",
+    animo: "Mente",
+    plataforma: "Apple TV+",
+    duracion: 55,
+    anio: 2024,
+    rating: 4.9,
+    sinopsis: "Empleados de una corporación dividen quirúrgicamente sus recuerdos entre el trabajo y su vida personal."
+  },
+  {
+    id: "tit_3",
+    titulo: "Spider-Man: A través del Spider-Verso",
+    tipo: "Película",
+    genero: "Animación",
+    animo: "Adrenalina",
+    plataforma: "Netflix",
+    duracion: 140,
+    anio: 2023,
+    rating: 4.8,
+    sinopsis: "Miles Morales viaja por el multiverso enfrentando una amenaza que pondrá a prueba lo que significa ser héroe."
+  },
+  {
+    id: "tit_4",
+    titulo: "The Bear (El Oso)",
+    tipo: "Serie",
+    genero: "Drama",
+    animo: "Emocion",
+    plataforma: "Disney+",
+    duracion: 35,
+    anio: 2024,
+    rating: 4.8,
+    sinopsis: "Un joven chef de alta cocina regresa a Chicago para salvar la tienda de sándwiches de su familia."
+  },
+  {
+    id: "tit_5",
+    titulo: "Noche de Juegos (Game Night)",
+    tipo: "Película",
+    genero: "Comedia",
+    animo: "Risas",
+    plataforma: "Prime Video",
+    duracion: 100,
+    anio: 2018,
+    rating: 4.5,
+    sinopsis: "Una reunión semanal de amigos se sale de control cuando un supuesto juego de secuestro resulta ser real."
+  },
+  {
+    id: "tit_6",
+    titulo: "Parásitos (Parasite)",
+    tipo: "Película",
+    genero: "Thriller",
+    animo: "Mente",
+    plataforma: "Netflix",
+    duracion: 132,
+    anio: 2019,
+    rating: 4.9,
+    sinopsis: "Dos familias de clases sociales opuestas en Seúl entrelazan sus vidas con consecuencias impredecibles."
+  },
+  {
+    id: "tit_7",
+    titulo: "Ted Lasso",
+    tipo: "Serie",
+    genero: "Comedia",
+    animo: "Relax",
+    plataforma: "Apple TV+",
+    duracion: 32,
+    anio: 2023,
+    rating: 4.7,
+    sinopsis: "Un optimista entrenador de fútbol americano es contratado para dirigir un club de la Premier League inglesa."
+  },
+  {
+    id: "tit_8",
+    titulo: "Top Gun: Maverick",
+    tipo: "Película",
+    genero: "Acción",
+    animo: "Adrenalina",
+    plataforma: "Netflix",
+    duracion: 130,
+    anio: 2022,
+    rating: 4.8,
+    sinopsis: "Tras más de treinta años de servicio, Maverick entrena a una nueva generación de pilotos para una misión imposible."
+  }
+];
+
+const ApiService = {
+  init() {
+    if (!localStorage.getItem(CM_KEYS.TITULOS)) {
+      localStorage.setItem(CM_KEYS.TITULOS, JSON.stringify(CATALOGO_BASE));
+    }
+    if (!localStorage.getItem(CM_KEYS.USUARIOS)) {
+      localStorage.setItem(CM_KEYS.USUARIOS, JSON.stringify([]));
+    }
+    if (!localStorage.getItem(CM_KEYS.SALAS)) {
+      localStorage.setItem(CM_KEYS.SALAS, JSON.stringify([]));
+    }
+    if (!localStorage.getItem(CM_KEYS.HISTORIAL)) {
+      localStorage.setItem(CM_KEYS.HISTORIAL, JSON.stringify([]));
+    }
+  },
+
+  _read(key) {
+    this.init();
+    try {
+      return JSON.parse(localStorage.getItem(key)) || [];
+    } catch {
+      return [];
+    }
+  },
+
+  _write(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  },
+
+  getSesion() {
+    this.init();
+    try {
+      const s = JSON.parse(localStorage.getItem(CM_KEYS.SESION));
+      if (!s) return null;
+      return this._read(CM_KEYS.USUARIOS).find((u) => u.id === s.id) || null;
+    } catch {
+      return null;
+    }
+  },
+
+  logout() {
+    localStorage.removeItem(CM_KEYS.SESION);
+  },
+
+  // POST /api/auth/registro
+  registrar({ nombre, correo, generoFav, password }) {
+    const nom = String(nombre || "").trim();
+    const mail = String(correo || "").trim().toLowerCase();
+    if (nom.length < 2) return { status: 400, error: "Escribe tu nombre o apodo." };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return { status: 400, error: "Correo electrónico inválido." };
+    if (!password || String(password).length < 6) return { status: 400, error: "La contraseña debe tener mínimo 6 caracteres." };
+
+    const usuarios = this._read(CM_KEYS.USUARIOS);
+    if (usuarios.some((u) => u.correo === mail)) {
+      return { status: 400, error: "Ese correo ya está registrado." };
+    }
+
+    const nuevo = {
+      id: "usr_" + Date.now(),
+      nombre: nom,
+      correo: mail,
+      genero_favorito: generoFav,
+      password: String(password)
+    };
+    usuarios.push(nuevo);
+    this._write(CM_KEYS.USUARIOS, usuarios);
+    localStorage.setItem(CM_KEYS.SESION, JSON.stringify({ id: nuevo.id }));
+    return { status: 201, data: nuevo };
+  },
+
+  // POST /api/auth/login
+  login({ correo, password }) {
+    const mail = String(correo || "").trim().toLowerCase();
+    const user = this._read(CM_KEYS.USUARIOS).find((u) => u.correo === mail && u.password === String(password));
+    if (!user) return { status: 400, error: "Credenciales incorrectas." };
+    localStorage.setItem(CM_KEYS.SESION, JSON.stringify({ id: user.id }));
+    return { status: 200, data: user };
+  },
+
+  // POST /api/titulos
+  agregarTitulo({ titulo, tipo, anio, genero, animo, plataforma, duracion, sinopsis }) {
+    const nom = String(titulo || "").trim();
+    const sin = String(sinopsis || "").trim();
+    const dur = Number(duracion);
+    const yr = Number(anio);
+
+    if (nom.length < 2) return { status: 400, error: "Ingresa el nombre del título." };
+    if (sin.length < 10) return { status: 400, error: "Escribe una sinopsis de al menos 10 caracteres." };
+    if (!dur || dur < 15 || dur > 300) return { status: 400, error: "Duración válida entre 15 y 300 minutos." };
+
+    const titulos = this._read(CM_KEYS.TITULOS);
+    const nuevo = {
+      id: "tit_" + Date.now(),
+      titulo: nom,
+      tipo,
+      genero,
+      animo,
+      plataforma,
+      duracion: dur,
+      anio: yr || 2025,
+      rating: 4.7,
+      sinopsis: sin
+    };
+    titulos.unshift(nuevo);
+    this._write(CM_KEYS.TITULOS, titulos);
+    return { status: 201, data: nuevo };
+  },
+
+  // GET /api/recomendaciones (Motor de cálculo de afinidad %)
+  obtenerRecomendaciones({ animo, genero, plataforma, tiempoMax, busqueda }) {
+    const sesion = this.getSesion();
+    const titulos = this._read(CM_KEYS.TITULOS);
+    const q = String(busqueda || "").toLowerCase().trim();
+    const maxMin = Number(tiempoMax) || 999;
+
+    const evaluados = titulos
+      .filter((t) => {
+        const okQ = !q || t.titulo.toLowerCase().includes(q) || t.sinopsis.toLowerCase().includes(q);
+        const okPlat = plataforma === "TODAS" || t.plataforma === plataforma;
+        const okTiempo = t.duracion <= maxMin;
+        return okQ && okPlat && okTiempo;
+      })
+      .map((t) => {
+        let score = 55;
+        if (animo !== "TODOS" && t.animo === animo) score += 22;
+        if (genero !== "TODOS" && t.genero === genero) score += 18;
+        if (sesion && sesion.genero_favorito === t.genero) score += 10;
+        if (t.rating >= 4.8) score += 5;
+        const match = Math.min(99, score);
+        return { ...t, match };
+      })
+      .filter((t) => {
+        if (animo !== "TODOS" && t.animo !== animo && genero !== "TODOS" && t.genero !== genero) return false;
+        if (genero !== "TODOS" && t.genero !== genero) return false;
+        if (animo !== "TODOS" && t.animo !== animo) return false;
+        return true;
+      })
+      .sort((a, b) => b.match - a.match || b.rating - a.rating);
+
+    return { status: 200, data: evaluados };
+  },
+
+  // POST /api/salas
+  crearSala({ nombreSala, candidatasIds }) {
+    const sesion = this.getSesion();
+    if (!sesion) return { status: 400, error: "Inicia sesión para crear una sala de votación." };
+    const nom = String(nombreSala || "").trim();
+    if (nom.length < 3) return { status: 400, error: "Ponle un nombre a la sala (mínimo 3 caracteres)." };
+    if (!Array.isArray(candidatasIds) || candidatasIds.length < 2 || candidatasIds.length > 6) {
+      return { status: 400, error: "Selecciona entre 2 y 6 opciones para votar." };
+    }
+
+    const codigo = String(Math.floor(1000 + Math.random() * 9000));
+    const sala = {
+      id: "sala_" + Date.now(),
+      codigo,
+      nombre_sala: nom,
+      creador_id: sesion.id,
+      creador_nombre: sesion.nombre,
+      candidatas_ids: candidatasIds,
+      votos: [],
+      estado: "ABIERTA",
+      ganador_id: null
+    };
+
+    const salas = this._read(CM_KEYS.SALAS);
+    salas.unshift(sala);
+    this._write(CM_KEYS.SALAS, salas);
+    return { status: 201, data: sala };
+  },
+
+  // POST /api/salas/votar
+  votarEnSala({ salaId, tituloId, puntos }) {
+    const sesion = this.getSesion();
+    if (!sesion) return { status: 400, error: "Inicia sesión para votar en la sala." };
+
+    const salas = this._read(CM_KEYS.SALAS);
+    const idx = salas.findIndex((s) => s.id === salaId);
+    if (idx === -1) return { status: 400, error: "Sala no encontrada." };
+    if (salas[idx].estado !== "ABIERTA") return { status: 400, error: "Esta sala ya cerró votaciones." };
+
+    salas[idx].votos = salas[idx].votos.filter(
+      (v) => !(v.usuario_id === sesion.id && v.titulo_id === tituloId)
+    );
+    salas[idx].votos.push({
+      usuario_id: sesion.id,
+      usuario_nombre: sesion.nombre,
+      titulo_id: tituloId,
+      puntos: Number(puntos)
+    });
+
+    this._write(CM_KEYS.SALAS, salas);
+    return { status: 200 };
+  },
+
+  // POST /api/salas/cerrar
+  cerrarSala(salaId) {
+    const sesion = this.getSesion();
+    if (!sesion) return { status: 400, error: "Inicia sesión primero." };
+
+    const salas = this._read(CM_KEYS.SALAS);
+    const titulos = this._read(CM_KEYS.TITULOS);
+    const idx = salas.findIndex((s) => s.id === salaId);
+    if (idx === -1) return { status: 400, error: "Sala no encontrada." };
+    if (salas[idx].creador_id !== sesion.id) {
+      return { status: 400, error: "Solo el creador de la sala puede cerrar la votación." };
+    }
+
+    const sala = salas[idx];
+    const ranking = sala.candidatas_ids
+      .map((tid) => {
+        const info = titulos.find((t) => t.id === tid);
+        const pts = sala.votos
+          .filter((v) => v.titulo_id === tid)
+          .reduce((acc, v) => acc + v.puntos, 0);
+        return { tid, pts, rating: info ? info.rating : 0 };
+      })
+      .sort((a, b) => b.pts - a.pts || b.rating - a.rating);
+
+    sala.estado = "CERRADA";
+    sala.ganador_id = ranking[0].tid;
+    this._write(CM_KEYS.SALAS, salas);
+    return { status: 200, ganadorId: sala.ganador_id };
+  },
+
+  // POST /api/historial
+  guardarEnHistorial({ tituloId, calificacion, resena }) {
+    const sesion = this.getSesion();
+    if (!sesion) return { status: 400, error: "Inicia sesión para guardar en tu historial." };
+
+    const titulos = this._read(CM_KEYS.TITULOS);
+    const tit = titulos.find((t) => t.id === tituloId);
+    if (!tit) return { status: 400, error: "Título no encontrado." };
+
+    const historial = this._read(CM_KEYS.HISTORIAL);
+    historial.unshift({
+      id: "hist_" + Date.now(),
+      usuario_id: sesion.id,
+      titulo_id: tit.id,
+      titulo_nombre: tit.titulo,
+      plataforma: tit.plataforma,
+      genero: tit.genero,
+      duracion: tit.duracion,
+      calificacion: Number(calificacion) || 5,
+      resena: String(resena || "").trim() || "Vista y disfrutada.",
+      fecha: new Date().toLocaleDateString("es-CO")
+    });
+    this._write(CM_KEYS.HISTORIAL, historial);
+    return { status: 201 };
+  },
+
+  exportarJSON() {
+    return JSON.stringify(
+      {
+        app: "CineMatch",
+        usuarios: this._read(CM_KEYS.USUARIOS),
+        titulos: this._read(CM_KEYS.TITULOS),
+        salas: this._read(CM_KEYS.SALAS),
+        historial: this._read(CM_KEYS.HISTORIAL)
+      },
+      null,
+      2
+    );
+  },
+
+  importarJSON(raw) {
+    try {
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data.titulos) || !Array.isArray(data.salas)) {
+        return { status: 400, error: "Archivo JSON inválido." };
+      }
+      this._write(CM_KEYS.USUARIOS, data.usuarios || []);
+      this._write(CM_KEYS.TITULOS, data.titulos);
+      this._write(CM_KEYS.SALAS, data.salas);
+      this._write(CM_KEYS.HISTORIAL, data.historial || []);
+      localStorage.removeItem(CM_KEYS.SESION);
+      return { status: 200 };
+    } catch {
+      return { status: 400, error: "No se pudo leer el archivo." };
+    }
+  }
+};
+
+const UI = {
+  init() {
+    ApiService.init();
+    this.bindEvents();
+    this.render();
+  },
+
+  escapeHTML(str) {
+    const d = document.createElement("div");
+    d.textContent = String(str ?? "");
+    return d.innerHTML;
+  },
+
+  toast(msg, isError = false) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = isError ? "toast error" : "toast";
+    clearTimeout(this._t);
+    this._t = setTimeout(() => el.classList.add("hidden"), 3600);
+  },
+
+  modal(id, open = true) {
+    const el = document.getElementById(id);
+    if (open) el.classList.remove("hidden");
+    else el.classList.add("hidden");
+  },
+
+  bindEvents() {
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.remove("hidden");
+        this.render();
+      });
+    });
+
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => this.modal(btn.dataset.close, false));
+    });
+
+    document.getElementById("btnAbrirRegistro").addEventListener("click", () => {
+      document.getElementById("formRegistro").reset();
+      document.getElementById("errorRegistro").classList.add("hidden");
+      this.modal("modalRegistro", true);
+    });
+    document.getElementById("btnAbrirLogin").addEventListener("click", () => {
+      document.getElementById("formLogin").reset();
+      document.getElementById("errorLogin").classList.add("hidden");
+      this.modal("modalLogin", true);
+    });
+    document.getElementById("btnCerrarSesion").addEventListener("click", () => {
+      ApiService.logout();
+      this.render();
+      this.toast("Sesión cerrada.");
+    });
+
+    document.getElementById("formRegistro").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const err = document.getElementById("errorRegistro");
+      err.classList.add("hidden");
+      const res = ApiService.registrar({
+        nombre: document.getElementById("regNombre").value,
+        correo: document.getElementById("regCorreo").value,
+        generoFav: document.getElementById("regGeneroFav").value,
+        password: document.getElementById("regPassword").value
+      });
+      if (res.status !== 201) {
+        err.textContent = res.error;
+        err.classList.remove("hidden");
+        return;
+      }
+      this.modal("modalRegistro", false);
+      this.render();
+      this.toast(`¡Bienvenido a CineMatch, ${res.data.nombre}!`);
+    });
+
+    document.getElementById("formLogin").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const err = document.getElementById("errorLogin");
+      err.classList.add("hidden");
+      const res = ApiService.login({
+        correo: document.getElementById("loginCorreo").value,
+        password: document.getElementById("loginPassword").value
+      });
+      if (res.status !== 200) {
+        err.textContent = res.error;
+        err.classList.remove("hidden");
+        return;
+      }
+      this.modal("modalLogin", false);
+      this.render();
+      this.toast(`Hola de nuevo, ${res.data.nombre}.`);
+    });
+
+    ["filtroAnimo", "filtroGenero", "filtroPlataforma", "filtroTiempo", "filtroBusqueda"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => this.renderCatalogo());
+    });
+
+    document.getElementById("btnAbrirAgregarTitulo").addEventListener("click", () => {
+      document.getElementById("formAgregarTitulo").reset();
+      document.getElementById("errorAgregarTitulo").classList.add("hidden");
+      this.modal("modalAgregarTitulo", true);
+    });
+
+    document.getElementById("formAgregarTitulo").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const err = document.getElementById("errorAgregarTitulo");
+      err.classList.add("hidden");
+      const res = ApiService.agregarTitulo({
+        titulo: document.getElementById("titNombre").value,
+        tipo: document.getElementById("titTipo").value,
+        anio: document.getElementById("titAnio").value,
+        genero: document.getElementById("titGenero").value,
+        animo: document.getElementById("titAnimo").value,
+        plataforma: document.getElementById("titPlataforma").value,
+        duracion: document.getElementById("titDuracion").value,
+        sinopsis: document.getElementById("titSinopsis").value
+      });
+      if (res.status !== 201) {
+        err.textContent = res.error;
+        err.classList.remove("hidden");
+        return;
+      }
+      this.modal("modalAgregarTitulo", false);
+      this.render();
+      this.toast(`«${res.data.titulo}» agregado al catálogo.`);
+    });
+
+    document.getElementById("btnAbrirCrearSala").addEventListener("click", () => {
+      if (!ApiService.getSesion()) {
+        this.toast("Inicia sesión o crea una cuenta para armar una sala.", true);
+        return this.modal("modalLogin", true);
+      }
+      document.getElementById("formCrearSala").reset();
+      document.getElementById("errorCrearSala").classList.add("hidden");
+      const titulos = ApiService._read(CM_KEYS.TITULOS);
+      document.getElementById("selectorCandidatas").innerHTML = titulos
+        .map(
+          (t) => `
+          <label class="check-row">
+            <input type="checkbox" name="candidata" value="${t.id}" />
+            <span><strong>${this.escapeHTML(t.titulo)}</strong> (${this.escapeHTML(t.plataforma)} · ${t.duracion} min)</span>
+          </label>`
+        )
+        .join("");
+      this.modal("modalCrearSala", true);
+    });
+
+    document.getElementById("formCrearSala").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const err = document.getElementById("errorCrearSala");
+      err.classList.add("hidden");
+      const seleccionadas = Array.from(document.querySelectorAll('input[name="candidata"]:checked')).map((c) => c.value);
+      const res = ApiService.crearSala({
+        nombreSala: document.getElementById("salaNombre").value,
+        candidatasIds: seleccionadas
+      });
+      if (res.status !== 201) {
+        err.textContent = res.error;
+        err.classList.remove("hidden");
+        return;
+      }
+      this.modal("modalCrearSala", false);
+      this.renderSalas();
+      this.toast(`Sala creada. Comparte el código #${res.data.codigo}`);
+    });
+
+    document.getElementById("formUnirseSala").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cod = document.getElementById("inputCodigoSala").value.trim();
+      const sala = ApiService._read(CM_KEYS.SALAS).find((s) => s.codigo === cod);
+      if (!sala) {
+        return this.toast(`No existe ninguna sala con el código #${cod}.`, true);
+      }
+      document.getElementById("inputCodigoSala").value = "";
+      this.renderSalas(cod);
+      this.toast(`Mostrando sala «${sala.nombre_sala}» (#${cod}).`);
+    });
+
+    document.getElementById("formResena").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const res = ApiService.guardarEnHistorial({
+        tituloId: document.getElementById("resenaTituloId").value,
+        calificacion: document.getElementById("resenaEstrellas").value,
+        resena: document.getElementById("resenaComentario").value
+      });
+      if (res.status !== 201) return this.toast(res.error, true);
+      this.modal("modalResena", false);
+      this.renderHistorial();
+      this.toast("Guardada en tu historial de vistas.");
+    });
+
+    document.getElementById("btnExportarDatos").addEventListener("click", () => {
+      const blob = new Blob([ApiService.exportarJSON()], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cinematch-respaldo.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("inputImportarDatos").addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const res = ApiService.importarJSON(ev.target.result);
+        if (res.status !== 200) return this.toast(res.error, true);
+        this.render();
+        this.toast("Datos importados correctamente.");
+      };
+      r.readAsText(f);
+    });
+  },
+
+  abrirModalResena(tituloId, tituloNombre) {
+    if (!ApiService.getSesion()) {
+      this.toast("Inicia sesión para llevar tu historial.", true);
+      return this.modal("modalLogin", true);
+    }
+    document.getElementById("formResena").reset();
+    document.getElementById("resenaTituloId").value = tituloId;
+    document.getElementById("resenaTituloNombre").textContent = `Título: ${tituloNombre}`;
+    this.modal("modalResena", true);
+  },
+
+  votar(salaId, tituloId, puntos) {
+    const res = ApiService.votarEnSala({ salaId, tituloId, puntos });
+    if (res.status !== 200) {
+      this.toast(res.error, true);
+      return this.modal("modalLogin", true);
+    }
+    this.renderSalas();
+    this.toast("Voto registrado.");
+  },
+
+  cerrarVotacion(salaId) {
+    const res = ApiService.cerrarSala(salaId);
+    if (res.status !== 200) return this.toast(res.error, true);
+    this.renderSalas();
+    this.toast("¡Tenemos un Match ganador en la sala!");
+  },
+
+  render() {
+    const sesion = ApiService.getSesion();
+    if (!sesion) {
+      document.getElementById("guestControls").classList.remove("hidden");
+      document.getElementById("authControls").classList.add("hidden");
+    } else {
+      document.getElementById("guestControls").classList.add("hidden");
+      document.getElementById("authControls").classList.remove("hidden");
+      document.getElementById("navUserName").textContent = sesion.nombre;
+      document.getElementById("navUserGenre").textContent = `Fan de ${sesion.genero_favorito}`;
+    }
+    this.renderCatalogo();
+    this.renderSalas();
+    this.renderHistorial();
+  },
+
+  renderCatalogo() {
+    const res = ApiService.obtenerRecomendaciones({
+      animo: document.getElementById("filtroAnimo").value,
+      genero: document.getElementById("filtroGenero").value,
+      plataforma: document.getElementById("filtroPlataforma").value,
+      tiempoMax: document.getElementById("filtroTiempo").value,
+      busqueda: document.getElementById("filtroBusqueda").value
+    });
+
+    document.getElementById("contadorResultados").textContent = `${res.data.length} título(s) encontrado(s)`;
+    const grid = document.getElementById("gridCatalogo");
+
+    if (res.data.length === 0) {
+      grid.innerHTML = `<div class="empty-state"><h3>No hay coincidencias con esos filtros</h3><p>Prueba ampliando el tiempo máximo o cambiando el estado de ánimo.</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = res.data
+      .map(
+        (t) => `
+        <article class="movie-card">
+          <div>
+            <div class="card-top">
+              <span class="match-badge">${t.match}% Match</span>
+              <span class="platform-tag">${this.escapeHTML(t.plataforma)}</span>
+            </div>
+            <h3>${this.escapeHTML(t.titulo)}</h3>
+            <p class="movie-meta">${this.escapeHTML(t.tipo)} · ${t.anio} · ${t.duracion} min · ⭐ ${t.rating}</p>
+            <p class="movie-synopsis">${this.escapeHTML(t.sinopsis)}</p>
+          </div>
+
+          <div>
+            <div class="tags-row" style="margin-bottom:12px;">
+              <span class="pill-tag">${this.escapeHTML(t.genero)}</span>
+              <span class="pill-tag">Vibra: ${this.escapeHTML(t.animo)}</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-secondary btn-sm" onclick="UI.abrirModalResena('${t.id}', '${this.escapeHTML(t.titulo).replace(/'/g, "\\'")}')">
+                ✓ Marcar como vista
+              </button>
+            </div>
+          </div>
+        </article>`
+      )
+      .join("");
+  },
+
+  renderSalas(codigoDestacado = null) {
+    const sesion = ApiService.getSesion();
+    const salas = ApiService._read(CM_KEYS.SALAS);
+    const titulos = ApiService._read(CM_KEYS.TITULOS);
+    const cont = document.getElementById("contenedorSalas");
+
+    if (salas.length === 0) {
+      cont.innerHTML = `<div class="empty-state"><h3>Aún no hay salas grupales activas</h3><p>Haz clic en «+ Nueva Sala Grupal» para elegir opciones y votar con amigos.</p></div>`;
+      return;
+    }
+
+    const ordenadas = codigoDestacado
+      ? [...salas].sort((a, b) => (a.codigo === codigoDestacado ? -1 : b.codigo === codigoDestacado ? 1 : 0))
+      : salas;
+
+    cont.innerHTML = ordenadas
+      .map((sala) => {
+        const esCreador = sesion && sesion.id === sala.creador_id
