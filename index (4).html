@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CineMatch | Recomendaciones y salas de votación</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="navbar"><div class="wrap nav-in">
+  <div class="brand" data-a="tab" data-id="tabDescubrir"><span class="brand-i">🎬</span><div><h1>Cine<span>Match</span></h1><p class="sub">Elige qué ver, solo o en grupo</p></div></div>
+  <nav class="tabs" aria-label="Secciones">
+    <button class="tab on" data-a="tab" data-id="tabDescubrir">🔥 Descubrir</button>
+    <button class="tab" data-a="tab" data-id="tabSalas">🗳️ Salas</button>
+    <button class="tab" data-a="tab" data-id="tabWatchlist">🔖 Mi Lista (<span id="cW">0</span>)</button>
+    <button class="tab" data-a="tab" data-id="tabHistorial">🍿 Historial</button>
+  </nav>
+  <div id="guest" class="uc"><button class="btn sec" data-a="open" data-id="mLogin">Iniciar sesión</button><button class="btn pri" data-a="open" data-id="mReg">Crear cuenta</button></div>
+  <div id="auth" class="uc hidden"><div class="pill-u"><div class="av" id="nAv">U</div><div><strong id="nName">Usuario</strong><span id="nGen" class="rb"></span></div></div><button class="btn ghost" data-a="logout">Salir</button></div>
+</div></header>
+
+<main class="wrap">
+<section id="tabDescubrir" class="tab-panel">
+  <div id="hero" class="hero"></div>
+  <div class="filters">
+    <div class="fg"><label for="fAni">Estado de ánimo</label><select id="fAni" data-o="ani" data-all="TODOS|✨ Cualquier vibra"></select></div>
+    <div class="fg"><label for="fGen">Género</label><select id="fGen" data-o="gen" data-all="TODOS|Todos los géneros"></select></div>
+    <div class="fg"><label for="fPla">Plataforma</label><select id="fPla" data-o="pla" data-all="TODAS|Todas las plataformas"></select></div>
+    <div class="fg"><label for="fTie">Duración máxima</label><select id="fTie"><option value="999">Sin límite</option><option value="60">Hasta 60 min</option><option value="120">Hasta 2 horas</option><option value="150">Hasta 2 h 30 min</option></select></div>
+    <div class="fg"><label for="fQ">Buscar</label><input type="search" id="fQ" placeholder="Título, director o trama…"></div>
+  </div>
+  <div class="sh"><div><h2>Recomendadas para ti</h2><span id="cRes" class="mu"></span></div>
+    <div class="row"><button class="btn ghost" data-a="reset">Reiniciar filtros</button><button class="btn pri" data-a="open" data-id="mAdd">+ Publicar título</button></div></div>
+  <div id="gCat" class="grid"></div>
+</section>
+
+<section id="tabSalas" class="tab-panel hidden">
+  <div class="panel"><div><h2>Salas de votación</h2><p>Elige de 2 a 6 títulos, comparte el código de 4 dígitos y voten para decidir el Match ganador. Las salas se guardan en este navegador.</p></div>
+    <div class="row"><form id="fJoin" class="inl"><input id="iCod" maxlength="4" inputmode="numeric" placeholder="Código, ej. 4821" aria-label="Código de sala"><button class="btn sec">Buscar sala</button></form>
+    <button class="btn pri" data-a="newsala">+ Crear sala</button></div></div>
+  <div id="cSalas" class="salas"></div>
+</section>
+
+<section id="tabWatchlist" class="tab-panel hidden">
+  <div class="sh"><div><h2>Mi Lista</h2><span class="mu">Lo que guardaste para tus próximas noches de cine</span></div></div>
+  <div id="gWl" class="grid"></div>
+</section>
+
+<section id="tabHistorial" class="tab-panel hidden">
+  <div class="sh"><h2>Historial de vistas</h2><div class="row"><button class="btn ghost" data-a="export">Exportar respaldo</button>
+    <label class="btn ghost" style="cursor:pointer">Importar respaldo<input type="file" id="iImp" accept=".json" class="hidden"></label></div></div>
+  <div id="stats" class="stats"></div>
+  <div id="lHis" class="grid"></div>
+</section>
+</main>
+
+<div id="mDet" class="mb hidden" role="dialog" aria-modal="true"><div class="mx big"><div class="mh"><h3>Detalle</h3><button class="x" data-a="close" data-id="mDet" aria-label="Cerrar">&times;</button></div><div id="cDet"></div></div></div>
+
+<div id="mReg" class="mb hidden" role="dialog" aria-modal="true"><div class="mx"><div class="mh"><h3>Crear cuenta</h3><button class="x" data-a="close" data-id="mReg" aria-label="Cerrar">&times;</button></div>
+<form id="fReg" novalidate>
+  <div class="f"><label for="rN">Nombre o apodo *</label><input id="rN" placeholder="Ej. Camilo" autocomplete="nickname"></div>
+  <div class="f"><label for="rC">Correo electrónico *</label><input type="email" id="rC" placeholder="camilo@correo.com" autocomplete="email"></div>
+  <div class="f2"><div class="f"><label for="rG">Género favorito *</label><select id="rG" data-o="gen"></select></div>
+  <div class="f"><label for="rP">Contraseña (mín. 6) *</label><input type="password" id="rP" autocomplete="new-password"></div></div>
+  <p id="eReg" class="err hidden"></p>
+  <div class="ma"><button type="button" class="btn sec" data-a="close" data-id="mReg">Cancelar</button><button class="btn pri">Registrarme</button></div>
+</form></div></div>
+
+<div id="mLogin" class="mb hidden" role="dialog" aria-modal="true"><div class="mx"><div class="mh"><h3>Iniciar sesión</h3><button class="x" data-a="close" data-id="mLogin" aria-label="Cerrar">&times;</button></div>
+<form id="fLog" novalidate>
+  <div class="f"><label for="lC">Correo electrónico *</label><input type="email" id="lC" autocomplete="email"></div>
+  <div class="f"><label for="lP">Contraseña *</label><input type="password" id="lP" autocomplete="current-password"></div>
+  <p id="eLog" class="err hidden"></p>
+  <div class="ma"><button type="button" class="btn sec" data-a="close" data-id="mLogin">Cancelar</button><button class="btn pri">Entrar</button></div>
+</form></div></div>
+
+<div id="mAdd" class="mb hidden" role="dialog" aria-modal="true"><div class="mx"><div class="mh"><h3>Publicar película o serie</h3><button class="x" data-a="close" data-id="mAdd" aria-label="Cerrar">&times;</button></div>
+<form id="fAdd" novalidate>
+  <div class="f"><label for="aN">Nombre *</label><input id="aN" placeholder="Ej. Interstellar"></div>
+  <div class="f2"><div class="f"><label for="aT">Formato</label><select id="aT"><option>Película</option><option>Serie</option></select></div>
+  <div class="f"><label for="aA">Año</label><input type="number" id="aA" min="1950" max="2030" value="2025"></div></div>
+  <div class="f2"><div class="f"><label for="aG">Género</label><select id="aG" data-o="gen"></select></div>
+  <div class="f"><label for="aM">Estado de ánimo</label><select id="aM" data-o="ani"></select></div></div>
+  <div class="f2"><div class="f"><label for="aP">Plataforma</label><select id="aP" data-o="pla"></select></div>
+  <div class="f"><label for="aD">Duración (min)</label><input type="number" id="aD" min="15" max="300" value="120"></div></div>
+  <div class="f"><label for="aR">Director o creador</label><input id="aR" placeholder="Ej. Christopher Nolan"></div>
+  <div class="f"><label for="aS">Sinopsis breve *</label><textarea id="aS" rows="2" placeholder="De qué trata, en una o dos frases"></textarea></div>
+  <p id="eAdd" class="err hidden"></p>
+  <div class="ma"><button type="button" class="btn sec" data-a="close" data-id="mAdd">Cancelar</button><button class="btn pri">Guardar en el catálogo</button></div>
+</form></div></div>
+
+<div id="mSala" class="mb hidden" role="dialog" aria-modal="true"><div class="mx"><div class="mh"><h3>Crear sala de votación</h3><button class="x" data-a="close" data-id="mSala" aria-label="Cerrar">&times;</button></div>
+<form id="fSala" novalidate>
+  <div class="f"><label for="sN">Nombre de la sala *</label><input id="sN" placeholder="Ej. Pelis del viernes"></div>
+  <div class="f"><label>Elige entre 2 y 6 candidatas *</label><div id="sC" class="chk"></div></div>
+  <p id="eSala" class="err hidden"></p>
+  <div class="ma"><button type="button" class="btn sec" data-a="close" data-id="mSala">Cancelar</button><button class="btn pri">Crear sala</button></div>
+</form></div></div>
+
+<div id="mRes" class="mb hidden" role="dialog" aria-modal="true"><div class="mx"><div class="mh"><h3>Guardar en mi historial</h3><button class="x" data-a="close" data-id="mRes" aria-label="Cerrar">&times;</button></div>
+<form id="fRes" novalidate>
+  <input type="hidden" id="xId"><p id="xNom" class="mu" style="font-weight:600;margin-bottom:12px"></p>
+  <div class="f"><label for="xE">Tu calificación</label><select id="xE"><option value="5">⭐⭐⭐⭐⭐ Obra maestra</option><option value="4">⭐⭐⭐⭐ Muy buena</option><option value="3">⭐⭐⭐ Entretenida</option><option value="2">⭐⭐ Floja</option><option value="1">⭐ No la recomiendo</option></select></div>
+  <div class="f"><label for="xC">Tu opinión (opcional)</label><textarea id="xC" rows="3" maxlength="220" placeholder="¿Qué te pareció el final, las actuaciones o la trama?"></textarea></div>
+  <div class="ma"><button type="button" class="btn sec" data-a="close" data-id="mRes">Cancelar</button><button class="btn ok">Guardar</button></div>
+</form></div></div>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<footer><div class="wrap"><strong>CineMatch</strong> · Recomendación inteligente y votación grupal</div></footer>
+
+<script>
+const K={u:"cm_u5",t:"cm_t5",s:"cm_s5",h:"cm_h5",ses:"cm_ses5"};
+const GEN={"Ciencia Ficción":["🚀","#1e1b4b,#312e81,#0284c7"],"Thriller":["🕵️","#0f172a,#334155,#991b1b"],"Comedia":["😂","#78350f,#d97706,#f59e0b"],"Acción":["🔥","#450a0a,#b91c1c,#ea580c"],"Drama":["🎭","#3b0764,#6b21a8,#be185d"],"Animación":["🎨","#064e3b,#059669,#2563eb"],"Terror":["👻","#090d16,#4c0519,#881337"]};
+const ANI={Adrenalina:"⚡ Adrenalina y acción",Risas:"😂 Quiero reírme",Mente:"🧠 Suspenso / pensar",Emocion:"❤️ Emotiva / drama",Relax:"🌙 Ligera / relajarse"};
+const PLA=["Netflix","Prime Video","Max","Disney+","Apple TV+"];
+const B=(i,titulo,tipo,genero,animo,plataforma,duracion,anio,rating,director,sinopsis)=>({id:"tit_"+i,titulo,tipo,genero,animo,plataforma,duracion,anio,rating,director,sinopsis});
+const BASE=[
+B(1,"Dune: Parte Dos","Película","Ciencia Ficción","Adrenalina","Max",166,2024,4.9,"Denis Villeneuve","Paul Atreides se une a Chani y a los Fremen mientras busca venganza contra los conspiradores que destruyeron a su familia."),
+B(2,"Severance (Separación)","Serie","Thriller","Mente","Apple TV+",55,2025,4.9,"Ben Stiller","Empleados de Lumon Industries aceptan dividir quirúrgicamente sus recuerdos entre el trabajo y su vida personal."),
+B(3,"Spider-Man: A través del Spider-Verso","Película","Animación","Adrenalina","Netflix",140,2023,4.8,"Joaquim Dos Santos","Miles Morales viaja por el multiverso y se encuentra con un equipo de Spider-Héroes que protege su existencia."),
+B(4,"The Bear (El Oso)","Serie","Drama","Emocion","Disney+",35,2024,4.8,"Christopher Storer","Un joven chef de alta cocina regresa a Chicago para dirigir la tienda de sándwiches de su familia tras una pérdida."),
+B(5,"Noche de Juegos","Película","Comedia","Risas","Prime Video",100,2018,4.5,"John Francis Daley","Una reunión semanal de amigos se vuelve un caos cuando el hermano de uno de ellos es secuestrado de verdad."),
+B(6,"Parásitos","Película","Thriller","Mente","Netflix",132,2019,4.9,"Bong Joon-ho","Una familia sin trabajo se infiltra poco a poco en la vida de la adinerada familia Park."),
+B(7,"Ted Lasso","Serie","Comedia","Relax","Apple TV+",32,2023,4.7,"Jason Sudeikis","Un optimista entrenador de fútbol americano es contratado para dirigir un equipo de fútbol en Inglaterra."),
+B(8,"Top Gun: Maverick","Película","Acción","Adrenalina","Netflix",130,2022,4.8,"Joseph Kosinski","Tras más de treinta años de servicio, Pete Mitchell entrena a un destacamento de jóvenes pilotos para una misión imposible."),
+B(9,"Interstellar","Película","Ciencia Ficción","Emocion","Prime Video",169,2014,4.9,"Christopher Nolan","Un grupo de exploradores cruza un agujero de gusano en busca de un nuevo hogar para la humanidad."),
+B(10,"Dark","Serie","Ciencia Ficción","Mente","Netflix",60,2020,4.9,"Baran bo Odar","La desaparición de dos niños revela los vínculos entre cuatro familias y el pasado oculto de un pueblo."),
+B(11,"The Last of Us","Serie","Drama","Emocion","Max",58,2025,4.8,"Craig Mazin","Joel y Ellie cruzan unos Estados Unidos postapocalípticos enfrentando infectados y sobrevivientes despiadados."),
+B(12,"¡Huye!","Película","Terror","Mente","Prime Video",104,2017,4.7,"Jordan Peele","Un joven visita la finca familiar de su novia, donde descubre una inquietante verdad oculta."),
+B(13,"Intensamente 2","Película","Animación","Relax","Disney+",96,2024,4.7,"Kelsey Mann","Riley entra en la adolescencia y sus emociones reciben la visita inesperada de Ansiedad."),
+B(14,"John Wick 4","Película","Acción","Adrenalina","Prime Video",169,2023,4.7,"Chad Stahelski","John Wick busca derrotar a la Alta Mesa, pero antes debe enfrentar a un nuevo enemigo con alianzas globales.")];
+
+const $=id=>document.getElementById(id), M={};
+const S={g(k){try{return localStorage.getItem(k)}catch{return M[k]??null}},s(k,v){try{localStorage.setItem(k,v)}catch{M[k]=v}},d(k){try{localStorage.removeItem(k)}catch{delete M[k]}}};
+const rd=(k,f=[])=>{try{const v=JSON.parse(S.g(k));return v??f}catch{return f}};
+const wr=(k,v)=>S.s(k,JSON.stringify(v));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const grad=g=>`linear-gradient(135deg,${(GEN[g]||GEN.Drama)[1]})`;
+const me=()=>{const s=rd(K.ses,null);return s?rd(K.u).find(u=>u.id===s.id)||null:null};
+const wk=()=>{const u=me();return "cm_w5_"+(u?u.id:"invitado")};
+const titulos=()=>rd(K.t);
+const seen=()=>{const u=me();return new Set(u?rd(K.h).filter(h=>h.usuario_id===u.id).map(h=>h.titulo_id):[])};
+async function hash(p,salt){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch{return "x"+btoa(unescape(encodeURIComponent(salt+p)))}}
+
+function toast(m,e){const el=$("toast");el.textContent=m;el.className="toast"+(e?" e":"");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.add("hidden"),3500)}
+const show=(id,o=true)=>$(id).classList.toggle("hidden",!o);
+const err=(id,m)=>{$(id).textContent=m;show(id,true)};
+
+function recs(f){
+  const u=me(),q=f.q.toLowerCase().trim(),mx=+f.t||999,vistas=seen();
+  return titulos().filter(t=>(!q||[t.titulo,t.sinopsis,t.director].some(x=>(x||"").toLowerCase().includes(q)))&&(f.p==="TODAS"||t.plataforma===f.p)&&t.duracion<=mx&&(f.g==="TODOS"||t.genero===f.g)&&(f.a==="TODOS"||t.animo===f.a))
+  .map(t=>{let s=58;if(f.a!=="TODOS"&&t.animo===f.a)s+=20;if(f.g!=="TODOS"&&t.genero===f.g)s+=16;if(u&&u.genero_favorito===t.genero)s+=12;if(t.rating>=4.8)s+=5;if(vistas.has(t.id))s-=15;return{...t,match:Math.max(1,Math.min(99,s))}})
+  .sort((a,b)=>b.match-a.match||b.rating-a.rating)}
+const filtros=()=>({a:$("fAni").value,g:$("fGen").value,p:$("fPla").value,t:$("fTie").value,q:$("fQ").value});
+
+function card(t,m){
+  const g=GEN[t.genero]||GEN.Drama,w=rd(wk()).includes(t.id),v=seen().has(t.id);
+  return `<article class="card"><div class="poster" style="background:${grad(t.genero)}" data-a="det" data-id="${t.id}"><span class="pe">${g[0]}</span>
+  <div class="top"><span class="badge">${m!=null?m+"% Match":"⭐ "+t.rating}</span><span class="tag">${esc(t.plataforma)}</span></div><h3>${esc(t.titulo)}</h3></div>
+  <div class="cb"><div><p class="meta">${esc(t.tipo)} · ${t.anio} · ${t.duracion} min · ⭐ ${t.rating}${v?" · ✅ Vista":""}</p><p class="syn">${esc(t.sinopsis)}</p></div>
+  <div><div class="pills"><span class="pl">${esc(t.genero)}</span><span class="pl">${esc(ANI[t.animo]||t.animo)}</span></div>
+  <div class="acts"><button class="btn sec sm" data-a="det" data-id="${t.id}">Ver detalle</button><button class="btn ok sm" data-a="seen" data-id="${t.id}">✓ Vista</button>
+  <button class="btn sm ${w?"saved":"ghost"}" data-a="wl" data-id="${t.id}" title="Guardar en Mi Lista" aria-label="Guardar en Mi Lista">${w?"★":"🔖"}</button></div></div></div></article>`}
+const emptyS=(h,p)=>`<div class="empty"><h3>${h}</h3><p>${p}</p></div>`;
+
+function renderHero(){
+  const t=recs({a:"TODOS",g:"TODOS",p:"TODAS",t:999,q:""})[0],h=$("hero");if(!t)return h.classList.add("hidden");
+  h.classList.remove("hidden");h.style.background=grad(t.genero);
+  h.innerHTML=`<div><span class="eyebrow">🔥 #1 para ti · ${t.match}% Match</span><h2>${esc(t.titulo)} (${t.anio})</h2><p>${esc(t.sinopsis)}</p>
+  <div class="row"><button class="btn pri" data-a="det" data-id="${t.id}">▶ Ver ficha y tráiler</button><button class="btn sec" data-a="wl" data-id="${t.id}">+ Mi Lista</button></div></div><div style="font-size:5.5rem;opacity:.35">${GEN[t.genero][0]}</div>`}
+function renderCat(){
+  const r=recs(filtros());$("cRes").textContent=`${r.length} título(s)`;
+  $("gCat").innerHTML=r.length?r.map(t=>card(t,t.match)).join(""):emptyS("Sin coincidencias","Prueba con otros filtros o pulsa «Reiniciar filtros».")}
+function renderWl(){
+  const ids=rd(wk()),ts=titulos(),l=ids.map(i=>ts.find(t=>t.id===i)).filter(Boolean);
+  $("cW").textContent=l.length;
+  $("gWl").innerHTML=l.length?l.map(t=>card(t,null)).join(""):emptyS("Tu lista está vacía","Pulsa 🔖 en cualquier película o serie para guardarla aquí.")}
+let salaFoco=null;
+function renderSalas(){
+  const u=me(),ts=titulos();let salas=rd(K.s);
+  if(salaFoco)salas=salas.filter(s=>s.codigo===salaFoco);
+  const verTodas=salaFoco?`<div class="empty" style="padding:14px"><button class="btn ghost" data-a="allsalas">Ver todas las salas</button></div>`:"";
+  if(!salas.length){$("cSalas").innerHTML=emptyS("Aún no hay salas","Pulsa «+ Crear sala» para elegir títulos y votar con tus amigos.");return}
+  $("cSalas").innerHTML=verTodas+salas.map(s=>{
+    const mine=u&&u.id===s.creador_id,vot=new Set(s.votos.map(v=>v.usuario_id)).size;
+    const cands=s.candidatas_ids.map(tid=>{
+      const i=ts.find(t=>t.id===tid);if(!i)return"";
+      const pts=s.votos.filter(v=>v.titulo_id===tid).reduce((a,v)=>a+v.puntos,0),mv=u?s.votos.find(v=>v.usuario_id===u.id&&v.titulo_id===tid):null,win=s.estado==="CERRADA"&&s.ganador_id===tid;
+      const vb=(p,l)=>`<button class="vb ${mv&&mv.puntos===p?"s"+p:""}" data-a="vote" data-s="${s.id}" data-id="${tid}" data-p="${p}">${l}</button>`;
+      return `<div class="cand ${win?"w":""}"><div class="cand-t"><div><strong>${win?"🏆 Match ganador: ":""}${esc(i.titulo)}</strong><div class="mu" style="font-size:.82rem">${esc(i.plataforma)} · ${i.duracion} min</div></div><span class="badge">${pts} pts</span></div>
+      ${s.estado==="ABIERTA"?`<div class="vbs">${vb(3,"🔥 Súper +3")}${vb(1,"👍 Like +1")}${vb(0,"👎 Paso 0")}</div>`:""}</div>`}).join("");
+    return `<article class="sala"><div class="sala-h"><div><h3>${esc(s.nombre_sala)}</h3><p class="mu" style="font-size:.86rem">Por ${esc(s.creador_nombre)} · ${vot} votante(s) · ${s.estado==="ABIERTA"?"Abierta":"Cerrada"}</p></div><span class="code">#${esc(s.codigo)}</span></div>${cands}
+    ${mine?`<div class="row">${s.estado==="ABIERTA"?`<button class="btn pri" data-a="close-sala" data-s="${s.id}">Cerrar votación y elegir Match</button>`:""}<button class="btn ghost" data-a="del-sala" data-s="${s.id}">Eliminar sala</button></div>`:""}</article>`}).join("")}
+function renderHis(){
+  const u=me(),l=u?rd(K.h).filter(h=>h.usuario_id===u.id):[];
+  const min=l.reduce((a,h)=>a+(+h.duracion||0),0),avg=l.length?(l.reduce((a,h)=>a+h.calificacion,0)/l.length).toFixed(1):"0.0";
+  $("stats").innerHTML=`<div class="stat"><span>Títulos vistos</span><strong>${l.length}</strong></div><div class="stat"><span>Tiempo de maratón</span><strong>${(min/60).toFixed(1)} h</strong></div><div class="stat"><span>Calificación promedio</span><strong>${avg} ⭐</strong></div>`;
+  $("lHis").innerHTML=!u?emptyS("Inicia sesión","Tu historial es personal: entra para ver y guardar tus títulos vistos."):!l.length?emptyS("Tu historial está vacío","Pulsa «✓ Vista» en una película o serie para calificarla.")
+  :l.map(h=>`<article class="card"><div class="poster" style="background:${grad(h.genero)};height:110px;cursor:default"><span class="pe">${(GEN[h.genero]||GEN.Drama)[0]}</span><div class="top"><span class="tag">${esc(h.plataforma)}</span><span class="tag">${esc(h.fecha)}</span></div><h3>${esc(h.titulo_nombre)}</h3></div>
+  <div class="cb"><p class="meta">${esc(h.genero)} · ${h.duracion} min · ${"⭐".repeat(h.calificacion)}</p><p class="syn">«${esc(h.resena)}»</p></div></article>`).join("")}
+function renderAll(){
+  const u=me();show("guest",!u);show("auth",!!u);
+  if(u){$("nName").textContent=u.nombre;$("nGen").textContent=u.genero_favorito;$("nAv").textContent=u.nombre.charAt(0).toUpperCase()}
+  renderHero();renderCat();renderSalas();renderWl();renderHis()}
+
+function detalle(id){
+  const t=titulos().find(x=>x.id===id);if(!t)return;
+  const w=rd(wk()).includes(id),q=encodeURIComponent(`${t.titulo} ${t.anio} tráiler oficial`);
+  $("cDet").innerHTML=`<div class="dh" style="background:${grad(t.genero)}"><span style="font-size:4rem;position:absolute;right:16px;bottom:8px;opacity:.35">${(GEN[t.genero]||GEN.Drama)[0]}</span><span class="tag">${esc(t.plataforma)}</span>
+  <h2 style="margin:10px 0 4px;font-size:1.5rem">${esc(t.titulo)} (${t.anio})</h2><p style="font-size:.92rem">${esc(t.tipo)} · ${esc(t.genero)} · ${t.duracion} min · ⭐ ${t.rating}</p><p style="font-size:.86rem;margin-top:4px"><strong>Dirección:</strong> ${esc(t.director||"No especificada")}</p></div>
+  <p style="margin-bottom:18px;line-height:1.6">${esc(t.sinopsis)}</p>
+  <div class="row"><a class="btn pri" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${q}">▶ Ver tráiler en YouTube</a>
+  <button class="btn ${w?"saved":"sec"}" data-a="wl" data-id="${id}">${w?"★ En Mi Lista":"+ Mi Lista"}</button><button class="btn ok" data-a="seen" data-id="${id}">✓ Marcar como vista</button></div>`;
+  show("mDet",true)}
+
+const A={
+  tab(d){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.id===d.id));document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("hidden",p.id!==d.id));if(d.id!=="tabSalas")salaFoco=null;renderAll();scrollTo({top:0})},
+  close(d){show(d.id,false)},
+  open(d){const f=$(d.id).querySelector("form");f.reset();const e=f.querySelector(".err");e&&e.classList.add("hidden");show(d.id,true)},
+  logout(){S.d(K.ses);renderAll();toast("Sesión cerrada.")},
+  reset(){$("fAni").value="TODOS";$("fGen").value="TODOS";$("fPla").value="TODAS";$("fTie").value="999";$("fQ").value="";renderCat();toast("Filtros reiniciados.")},
+  det(d){detalle(d.id)},
+  wl(d){const k=wk(),l=rd(k),ya=l.includes(d.id);wr(k,ya?l.filter(i=>i!==d.id):[d.id,...l]);renderAll();if(!$("mDet").classList.contains("hidden"))detalle(d.id);toast(ya?"Quitada de Mi Lista.":"Agregada a Mi Lista.")},
+  seen(d){if(!me()){toast("Inicia sesión para guardar en tu historial.",1);show("mDet",false);return show("mLogin",true)}
+    const t=titulos().find(x=>x.id===d.id);if(!t)return;$("fRes").reset();$("xId").value=d.id;$("xNom").textContent="Título: "+t.titulo;show("mDet",false);show("mRes",true)},
+  newsala(){if(!me()){toast("Inicia sesión para crear una sala.",1);return show("mLogin",true)}
+    $("fSala").reset();show("eSala",false);$("sC").innerHTML=titulos().map(t=>`<label><input type="checkbox" name="cand" value="${t.id}"><span><strong>${esc(t.titulo)}</strong> (${esc(t.plataforma)} · ${t.duracion} min)</span></label>`).join("");show("mSala",true)},
+  vote(d){const u=me();if(!u){toast("Inicia sesión para votar.",1);return show("mLogin",true)}
+    const ss=rd(K.s),s=ss.find(x=>x.id===d.s);if(!s||s.estado!=="ABIERTA"||!s.candidatas_ids.includes(d.id))return toast("Esta sala ya no admite votos.",1);
+    s.votos=s.votos.filter(v=>!(v.usuario_id===u.id&&v.titulo_id===d.id));s.votos.push({usuario_id:u.id,usuario_nombre:u.nombre,titulo_id:d.id,puntos:+d.p});wr(K.s,ss);renderSalas();toast("Voto registrado.")},
+  "close-sala"(d){const u=me(),ss=rd(K.s),s=ss.find(x=>x.id===d.s),ts=titulos();
+    if(!u||!s||s.creador_id!==u.id)return toast("Solo quien creó la sala puede cerrarla.",1);
+    if(!s.votos.length)return toast("Aún no hay votos en esta sala.",1);
+    const r=s.candidatas_ids.map(t=>({t,p:s.votos.filter(v=>v.titulo_id===t).reduce((a,v)=>a+v.puntos,0),r:(ts.find(x=>x.id===t)||{rating:0}).rating})).sort((a,b)=>b.p-a.p||b.r-a.r);
+    s.estado="CERRADA";s.ganador_id=r[0].t;wr(K.s,ss);renderSalas();toast("¡Tenemos Match ganador!")},
+  "del-sala"(d){const u=me(),ss=rd(K.s),s=ss.find(x=>x.id===d.s);if(!u||!s||s.creador_id!==u.id)return;wr(K.s,ss.filter(x=>x.id!==d.s));renderSalas();toast("Sala eliminada.")},
+  allsalas(){salaFoco=null;renderSalas()},
+  export(){const b=new Blob([JSON.stringify({app:"CineMatch",usuarios:rd(K.u),titulos:titulos(),salas:rd(K.s),historial:rd(K.h)},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="cinematch-respaldo.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+};
+document.addEventListener("click",e=>{
+  if(e.target.classList.contains("mb"))return show(e.target.id,false);
+  const el=e.target.closest("[data-a]");if(el&&A[el.dataset.a])A[el.dataset.a](el.dataset,el)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".mb").forEach(m=>m.classList.add("hidden"))});
+["fAni","fGen","fPla","fTie"].forEach(i=>$(i).addEventListener("change",renderCat));$("fQ").addEventListener("input",renderCat);
+
+function mergeInvitado(uid){const g=rd("cm_w5_invitado"),k="cm_w5_"+uid;if(g.length){wr(k,[...new Set([...rd(k),...g])]);S.d("cm_w5_invitado")}}
+const H={
+async fReg(){show("eReg",false);
+  const n=$("rN").value.trim(),c=$("rC").value.trim().toLowerCase(),p=$("rP").value;
+  if(n.length<2)return err("eReg","Escribe tu nombre o apodo.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c))return err("eReg","Escribe un correo válido.");
+  if(p.length<6)return err("eReg","La contraseña debe tener al menos 6 caracteres.");
+  const us=rd(K.u);if(us.some(u=>u.correo===c))return err("eReg","Ese correo ya está registrado. Inicia sesión.");
+  const id="usr_"+Date.now(),salt=id,u={id,nombre:n,correo:c,genero_favorito:$("rG").value,salt,hash:await hash(p,salt)};
+  us.push(u);wr(K.u,us);wr(K.ses,{id});mergeInvitado(id);show("mReg",false);renderAll();toast(`¡Bienvenido a CineMatch, ${n}!`)},
+async fLog(){show("eLog",false);
+  const c=$("lC").value.trim().toLowerCase(),u=rd(K.u).find(x=>x.correo===c);
+  if(!u||u.hash!==await hash($("lP").value,u.salt))return err("eLog","Correo o contraseña incorrectos.");
+  wr(K.ses,{id:u.id});mergeInvitado(u.id);show("mLogin",false);renderAll();toast(`Hola de nuevo, ${u.nombre}.`)},
+fAdd(){show("eAdd",false);
+  const n=$("aN").value.trim(),s=$("aS").value.trim(),d=+$("aD").value,y=+$("aA").value;
+  if(n.length<2)return err("eAdd","Escribe el nombre del título.");
+  if(!(d>=15&&d<=300))return err("eAdd","La duración debe estar entre 15 y 300 minutos.");
+  if(s.length<10)return err("eAdd","La sinopsis necesita al menos 10 caracteres.");
+  const ts=titulos(),t={id:"tit_"+Date.now(),titulo:n,tipo:$("aT").value,genero:$("aG").value,animo:$("aM").value,plataforma:$("aP").value,duracion:d,anio:y||2025,rating:4.0,director:$("aR").value.trim()||"Producción original",sinopsis:s};
+  ts.unshift(t);wr(K.t,ts);show("mAdd",false);renderAll();toast(`«${n}» agregado al catálogo.`)},
+fSala(){show("eSala",false);const u=me();if(!u)return err("eSala","Inicia sesión para crear una sala.");
+  const n=$("sN").value.trim(),c=[...document.querySelectorAll('input[name="cand"]:checked')].map(x=>x.value);
+  if(n.length<3)return err("eSala","Ponle un nombre a la sala (mínimo 3 caracteres).");
+  if(c.length<2||c.length>6)return err("eSala","Elige entre 2 y 6 títulos para votar.");
+  const ss=rd(K.s);let cod;do{cod=String(1000+Math.floor(Math.random()*9000))}while(ss.some(s=>s.codigo===cod));
+  ss.unshift({id:"sala_"+Date.now(),codigo:cod,nombre_sala:n,creador_id:u.id,creador_nombre:u.nombre,candidatas_ids:c,votos:[],estado:"ABIERTA",ganador_id:null});wr(K.s,ss);
+  show("mSala",false);renderSalas();toast(`Sala creada. Comparte el código #${cod}`)},
+fJoin(){const c=$("iCod").value.trim(),s=rd(K.s).find(x=>x.codigo===c);
+  if(!s)return toast(`No existe una sala con el código #${c}.`,1);
+  $("iCod").value="";salaFoco=c;renderSalas();toast(`Mostrando «${s.nombre_sala}».`)},
+fRes(){const u=me();if(!u)return toast("Inicia sesión primero.",1);
+  const t=titulos().find(x=>x.id===$("xId").value);if(!t)return toast("Título no encontrado.",1);
+  const h=rd(K.h);h.unshift({id:"his_"+Date.now(),usuario_id:u.id,titulo_id:t.id,titulo_nombre:t.titulo,plataforma:t.plataforma,genero:t.genero,duracion:t.duracion,calificacion:+$("xE").value||5,resena:$("xC").value.trim()||"Vista y disfrutada.",fecha:new Date().toLocaleDateString("es-CO")});
+  wr(K.h,h);show("mRes",false);renderAll();toast("Guardada en tu historial.")}
+};
+document.addEventListener("submit",async e=>{e.preventDefault();const h=H[e.target.id];if(h)await h()});
+$("iImp").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(!Array.isArray(d.titulos)||!Array.isArray(d.salas))throw 0;
+    wr(K.u,d.usuarios||[]);wr(K.t,d.titulos);wr(K.s,d.salas);wr(K.h,d.historial||[]);S.d(K.ses);renderAll();toast("Respaldo importado. Inicia sesión de nuevo.")}catch{toast("El archivo no es un respaldo válido.",1)}e.target.value=""};
+  r.readAsText(f)});
+
+document.querySelectorAll("select[data-o]").forEach(s=>{
+  const o=s.dataset.o,l=o==="gen"?Object.keys(GEN):o==="ani"?Object.keys(ANI):PLA,a=s.dataset.all?s.dataset.all.split("|"):null;
+  s.innerHTML=(a?`<option value="${a[0]}">${a[1]}</option>`:"")+l.map(v=>`<option value="${v}">${o==="ani"?ANI[v]:v}</option>`).join("")});
+if(!rd(K.t).length)wr(K.t,BASE);
+renderAll();
+</script>
+</body>
+</html>
