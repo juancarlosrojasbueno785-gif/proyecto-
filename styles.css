@@ -40,7 +40,7 @@ body {
 
 /* Navbar */
 .navbar {
-  background: rgba(15, 21, 36, 0.92);
+  background: rgba(15, 21, 36, 0.94);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
   padding: 14px 0;
@@ -61,6 +61,7 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
+  cursor: pointer;
 }
 
 .brand-icon {
@@ -172,6 +173,7 @@ body {
   border-radius: 10px;
   border: none;
   cursor: pointer;
+  text-decoration: none;
   transition: all 0.2s;
 }
 
@@ -394,7 +396,7 @@ input:focus, select:focus, textarea:focus {
   font-size: 0.9rem;
 }
 
-/* Tarjetas de Películas / Series con Póster Visual */
+/* Tarjetas de Películas / Series */
 .cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
